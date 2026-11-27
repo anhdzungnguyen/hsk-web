@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HSK 3.0 – Học tiếng Trung từ 0 đến cấp 9</title>
+<meta name="description" content="Lộ trình học tiếng Trung theo chuẩn HSK 3.0 cho người Việt: pinyin, chữ Hán, từ vựng, ngữ pháp, luyện nghe – đọc – viết – dịch, ôn tập ngắt quãng và thi thử.">
+<meta name="theme-color" content="#c0392b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c0392b'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='white' font-family='sans-serif'%3E汉%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+<header>
+  <div class="brand" data-go="home"><div class="seal">汉</div><div><b>HSK 3.0</b><small>Học tiếng Trung từ 0 đến cấp 9</small></div></div>
+  <button class="hb" data-go="search">🔍 Tra từ</button>
+  <button class="hb" id="bPy"></button>
+</header>
+<nav>
+  <a href="#home" data-r="home"><span>🏠</span>Trang chủ</a>
+  <a href="#path" data-r="path"><span>🗺️</span>Lộ trình</a>
+  <a href="#review" data-r="review"><span>🔁</span>Ôn từ</a>
+  <a href="#practice" data-r="practice"><span>✍️</span>Luyện tập</a>
+  <a href="#exams" data-r="exams"><span>📝</span>Thi thử</a>
+  <a href="#stats" data-r="stats"><span>📊</span>Thống kê</a>
+</nav>
+<main id="app"></main>
+<footer>Chỉ tiêu HSK 3.0 theo GF 0025—2021 · Nội dung là bộ mẫu, đang mở rộng · <a href="#std">Chuẩn HSK 3.0</a></footer>
+<div id="toast"></div>
+
+<!-- Dữ liệu: thêm file bài học / đề thi mới vào giữa core.js và app.js -->
+<script src="data/core.js?v=1"></script>
+<script src="data/lessons-0-1.js?v=1"></script>
+<script src="data/lessons-2-7.js?v=1"></script>
+<script src="data/practice.js?v=1"></script>
+<script src="data/exams.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>

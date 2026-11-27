@@ -1,0 +1,71 @@
+# HSK 3.0 – Học tiếng Trung từ 0 đến cấp 9
+
+Web tĩnh (HTML/CSS/JS thuần, không cần build) học tiếng Trung theo chuẩn HSK 3.0 cho người Việt.
+Giao diện tiếng Việt, dùng tốt trên điện thoại và máy tính, tiến độ lưu trong `localStorage` (`hsk30_v1`).
+
+## Trạng thái
+
+**Bộ máy: XONG, chạy được.** Nội dung: **bộ mẫu**, đang mở rộng.
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Lộ trình khóa/mở bài, Xem trước, kiểm tra chặng (≥80%), thi chuyển cấp | ✅ |
+| Nhập môn: thanh điệu, thanh mẫu, vận mẫu, cặp âm, biến điệu, nét, bộ thủ, số đếm, giao tiếp | ✅ đầy đủ |
+| Thẻ từ (pinyin, Hán Việt, gần nghĩa, ví dụ, phát âm zh-CN, ẩn pinyin, đánh dấu từ khó) | ✅ |
+| SRS kiểu SM-2: flashcard + 4 chế độ ôn | ✅ |
+| Luyện: thanh điệu, cặp âm, nghe (nghe chậm, transcript), đọc, ghép câu, viết, dịch | ✅ |
+| Sổ lỗi sai tự gom theo loại, làm lại | ✅ |
+| Test xếp lớp 21 câu, thi thử bấm giờ từng phần + tự chấm + biểu đồ lịch sử | ✅ |
+| Thống kê kỹ năng, chuỗi ngày, xuất/nhập/xóa dữ liệu, tra từ | ✅ |
+| Nội dung: Nhập môn 8 bài; Cấp 1: 4 bài; Cấp 2 → 7–9: mỗi cấp 1 bài; 3 đề thi rút gọn | ⏳ mẫu |
+
+### Lưu ý độ chính xác
+- Chỉ tiêu HSK 3.0 (mảng `STD` trong `data/core.js`) soạn theo hiểu biết về GF 0025—2021 – **cần đối chiếu** văn bản gốc / chinesetest.cn.
+- Định dạng đề thi HSK 3.0 cấp 1–6 mới nhất **chưa kiểm chứng**; đề thi đang mô phỏng cấu trúc HSK hiện hành. Ngưỡng xếp loại 7/8/9 (60/72/84%) chỉ là mô phỏng.
+
+## Cấu trúc
+
+```
+index.html            khung trang, nạp CSS + data + app
+css/style.css         giao diện (responsive, dark mode)
+data/core.js          LEVELS, STD, TONES, INITIALS, FINALS, PAIRS, SANDHI_Q, STROKES, RADICALS, NUMBERS, GREET
+data/lessons-0-1.js   Nhập môn + Cấp 1
+data/lessons-2-7.js   Cấp 2 → 7–9
+data/practice.js      LISTEN, READ, ORDER_X, WRITE, TRANS, TRANS_RUB, PLACE
+data/exams.js         HSK_EXAMS
+js/app.js             bộ máy: router hash, SRS, câu hỏi, thi thử, thống kê
+tools/validate.js     kiểm tra dữ liệu
+```
+
+## Chạy & triển khai
+
+```powershell
+node tools/validate.js          # kiểm tra dữ liệu trước khi đẩy
+npx http-server . -p 5180 -c-1  # chạy thử tại http://localhost:5180
+npx vercel deploy --prod        # triển khai Vercel
+```
+Khi sửa CSS/JS/data, tăng `?v=` trong `index.html` để trình duyệt tải bản mới.
+
+## Định dạng dữ liệu (giữ nguyên)
+
+**Bài học** `HSK_LESSONS.push({id:'4-2', lv:4, title, goal, intro?:[...], explain?:html, words, chars, grammar, dialog, ex})`
+- `words`: `[chữ, pinyin, nghĩa, Hán Việt, câu VD, pinyin VD, nghĩa VD, gần nghĩa?]`
+- `chars`: `[chữ, pinyin, Hán Việt, nghĩa, mẹo nhớ]`
+- `grammar`: `{t, d:html, ex:[[zh,py,vi]], warn?}` · `dialog`: `[[người nói, zh, py, vi]]`
+- `intro` hợp lệ: `tones, initials, finals, pairs, sandhi, strokes, radicals, numbers, greet`
+- `id` sắp theo thứ tự số trong cùng cấp; lộ trình tự chèn kiểm tra chặng sau mỗi 2 bài và thi chuyển cấp cuối cấp.
+
+**Câu hỏi** (dùng chung bài tập / test / đề thi)
+- `t:'mc'` + `o`, `a` (chỉ số đúng) · `t:'order'` + `w`, `a`, `alts?` · `t:'fill'` + `a` (chuỗi/mảng) · `t:'self'` + `a` (bài mẫu), `rub?`
+- Tùy chọn: `q` (html), `audio` (TTS; nhãn `男：/女：` bị bỏ khi đọc), `py`, `tvi`, `vi`, `e` (giải thích), `ref` (id bài), `pts`, `keep:true` (không xáo), `sk` (`vocab|listening|reading|grammar|writing|tones|translation`), `cat` (loại lỗi).
+- `PLACE`: 3 câu/cấp, đáp án `a:0`, phương án cuối luôn `'Không biết'`.
+
+**Đề thi** `HSK_EXAMS.push({id, lv, title, total, pass, passText, note?, grades?:[{name,min}], sections:[{name, sk, time(giây), points, note?, items:[...]}]})` – tổng `points` phải bằng `total`.
+
+**Thêm nội dung không cần sửa mã:** tạo file mới trong `data/` gọi `HSK_LESSONS.push(...)` / `HSK_EXAMS.push(...)`, thêm `<script src>` vào `index.html` **giữa** `core.js` và `app.js`, chạy `node tools/validate.js`.
+
+## Bước tiếp theo
+1. Đối chiếu `STD` và định dạng đề HSK 3.0 với nguồn chính thức.
+2. Bổ sung bài Cấp 1 theo danh sách từ chính thức (500 từ), rồi Cấp 2–3 (mỗi cấp ~6–10 bài, mỗi bài 10–16 từ).
+3. Thêm bài nghe/đọc/viết/dịch cho mỗi cấp; thêm đề thi thử đầy đủ.
+4. (Tùy chọn) Âm thanh thu sẵn thay cho TTS; PWA để học offline.
