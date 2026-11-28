@@ -22,6 +22,25 @@ sections:[
 {t:'mc',q:'Câu nào đúng?',o:['我明天去学校。','我去学校明天。','明天去我学校。','去学校我明天。'],a:0,ref:'1-4',e:'Thời gian đứng trước động từ.'},
 {t:'mc',q:'<span class="han">A：谢谢！ B：___</span>',o:['不客气。','对不起。','你好。','再见。'],a:0,ref:'0-8'}]}]},
 
+{id:'hsk1-mau-02',lv:1,title:'HSK 1 – Đề mẫu 02 (rút gọn)',total:200,pass:120,passText:'Đạt từ 120/200 điểm',
+note:'Đề rút gọn bao quát bài 1-5 → 1-12 (ngày tháng, vị trí, sinh hoạt, năng lực, đi lại, mua sắm, sức khỏe).',
+sections:[
+{name:'Nghe',sk:'listening',time:720,points:100,note:'Mỗi đoạn nghe tối đa 2 lần.',items:[
+{t:'mc',audio:'今天星期三。',q:'Hôm nay thứ mấy?',o:['Thứ Tư','Thứ Ba','Thứ Năm','Thứ Hai'],a:0,ref:'1-5',e:'星期三 = thứ Tư.'},
+{t:'mc',audio:'我的手机在桌子上。',q:'Điện thoại ở đâu?',o:['Trên bàn','Dưới ghế','Trong cốc','Cạnh máy tính'],a:0,ref:'1-7'},
+{t:'mc',audio:'男：你几点睡觉？\n女：晚上十点半。',q:'Người nữ đi ngủ lúc mấy giờ?',o:['10 giờ 30','10 giờ','11 giờ 30','12 giờ'],a:0,ref:'1-8'},
+{t:'mc',audio:'女：你会游泳吗？\n男：会一点儿。',q:'Người nam bơi thế nào?',o:['Biết một chút','Bơi rất giỏi','Không biết bơi','Đang học'],a:0,ref:'1-9'},
+{t:'mc',audio:'我坐飞机去中国。',q:'Người nói sang Trung Quốc bằng gì?',o:['Máy bay','Tàu hỏa','Taxi','Lái xe'],a:0,ref:'1-10'},
+{t:'mc',audio:'男：你怎么了？\n女：我有点儿累，想休息。',q:'Người nữ muốn làm gì?',o:['Nghỉ ngơi','Đi bệnh viện','Uống thuốc','Đi làm']
+,a:0,ref:'1-12'}]},
+{name:'Đọc',sk:'reading',time:720,points:100,items:[
+{t:'mc',q:'<span class="han">你今年___？——我二十岁。</span>',o:['多大','多少','几点','哪儿'],a:0,ref:'1-5'},
+{t:'mc',q:'<span class="han">学校___有一个商店。</span> (Trước trường có một cửa hàng.)',o:['前面','后面','里','下'],a:0,ref:'1-7'},
+{t:'mc',q:'"Cái áo này rất đắt" là:',o:['这件衣服很贵。','这件衣服是贵。','这本衣服很贵。','衣服这件很贵。'],a:0,ref:'1-11',e:'Lượng từ 件; tính từ làm vị ngữ không dùng 是.'},
+{t:'mc',q:'<span class="han">我家___学校不远。</span>',o:['离','在','到','是'],a:0,ref:'1-10'},
+{t:'mc',q:'<span class="han">他们___是越南人。</span> (Họ đều là người Việt Nam.)',o:['都','也','很','太'],a:0,ref:'1-6'},
+{t:'mc',q:'<span class="han">小王是医生，他每天走路去医院。</span><br>Tiểu Vương đi làm bằng gì?',o:['Đi bộ','Taxi','Lái xe','Tàu hỏa'],a:0,ref:'1-8'}]}]},
+
 {id:'hsk4-mau-01',lv:4,title:'HSK 4 – Đề mẫu 01 (rút gọn)',total:300,pass:180,passText:'Đạt từ 180/300 điểm',
 note:'Đề rút gọn mô phỏng cấu trúc HSK 4 hiện hành (Nghe – Đọc – Viết). Phần viết tự chấm theo bài mẫu.',
 sections:[
