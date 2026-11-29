@@ -34,7 +34,9 @@ PLACE.forEach((q,i)=>{chkQ(q,'PLACE#'+i);if(q.o[q.o.length-1]!=='Không biết')
 for(let lv=1;lv<=7;lv++)if(PLACE.filter(q=>q.lv===lv).length!==3)errs.push('PLACE cấp '+lv+' không đủ 3 câu');
 LISTEN.forEach((x,i)=>{if(x.o.length!==4)errs.push('LISTEN#'+i+' cần 4 phương án');});
 READ.forEach((x,i)=>x.qs.forEach((q,k)=>{if(q[1].length!==4)errs.push('READ#'+i+' q'+k+' cần 4 phương án');}));
-const words=new Set();L.forEach(l=>(l.words||[]).forEach(w=>words.add(w[0])));
+const words=new Set(),byLv={};
+L.forEach(l=>(l.words||[]).forEach(w=>{if(words.has(w[0]))errs.push('Từ trùng: '+w[0]+' (bài '+l.id+')');words.add(w[0]);byLv[l.lv]=(byLv[l.lv]||0)+1;}));
+let cum=0;console.log('Từ theo cấp (lũy kế): '+Object.keys(byLv).sort((a,b)=>a-b).map(k=>{cum+=byLv[k];return (k==='0'?'Nhập môn':'Cấp '+k)+'='+byLv[k]+' ('+cum+')';}).join(' · '));
 console.log(`Bài: ${L.length} · Từ: ${words.size} · Nghe: ${LISTEN.length} · Đọc: ${READ.length} · Dịch: ${TRANS.length} · Đề: ${X.length}`);
 if(errs.length){console.error('LỖI:\n- '+errs.join('\n- '));process.exit(1);}
 console.log('OK – dữ liệu hợp lệ.');

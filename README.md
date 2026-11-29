@@ -17,7 +17,8 @@ Giao diện tiếng Việt, dùng tốt trên điện thoại và máy tính, ti
 | Sổ lỗi sai tự gom theo loại, làm lại | ✅ |
 | Test xếp lớp 21 câu, thi thử bấm giờ từng phần + tự chấm + biểu đồ lịch sử | ✅ |
 | Thống kê kỹ năng, chuỗi ngày, xuất/nhập/xóa dữ liệu, tra từ | ✅ |
-| Nội dung: Nhập môn 8 bài; Cấp 1: 12 bài (~230 từ); Cấp 2 → 7–9: mỗi cấp 1 bài; 4 đề thi rút gọn | ⏳ đang mở rộng |
+| Nội dung Nhập môn (8 bài) + Cấp 1 (28 bài, 483 từ → lũy kế 501 từ ≈ chỉ tiêu 500) | ✅ đủ số lượng, chưa đối chiếu danh sách chính thức |
+| Nội dung Cấp 2 → 7–9: mỗi cấp 1 bài mẫu; 4 đề thi rút gọn | ⏳ đang mở rộng |
 
 ### Lưu ý độ chính xác
 - Chỉ tiêu HSK 3.0 (mảng `STD` trong `data/core.js`) soạn theo hiểu biết về GF 0025—2021 – **cần đối chiếu** văn bản gốc / chinesetest.cn.
@@ -31,6 +32,8 @@ css/style.css         giao diện (responsive, dark mode)
 data/core.js          LEVELS, STD, TONES, INITIALS, FINALS, PAIRS, SANDHI_Q, STROKES, RADICALS, NUMBERS, GREET
 data/lessons-0-1.js   Nhập môn + Cấp 1 (1-1 → 1-4)
 data/lessons-1b.js    Cấp 1 (1-5 → 1-12)
+data/lessons-1c.js    Cấp 1 (1-13 → 1-20)
+data/lessons-1d.js    Cấp 1 (1-21 → 1-28)
 data/lessons-2-7.js   Cấp 2 → 7–9
 data/practice.js      LISTEN, READ, ORDER_X, WRITE, TRANS, TRANS_RUB, PLACE
 data/exams.js         HSK_EXAMS
@@ -67,6 +70,7 @@ Khi sửa CSS/JS/data, tăng `?v=` trong `index.html` để trình duyệt tải
 
 ## Bước tiếp theo
 1. Đối chiếu `STD` và định dạng đề HSK 3.0 với nguồn chính thức.
-2. Cấp 1 đã có 12 bài (~230 từ): đối chiếu danh sách 500 từ chính thức để bù phần còn thiếu, rồi làm Cấp 2–3 (mỗi cấp ~6–10 bài, mỗi bài 10–16 từ).
-3. Thêm bài nghe/đọc/viết/dịch cho mỗi cấp; thêm đề thi thử đầy đủ.
-4. (Tùy chọn) Âm thanh thu sẵn thay cho TTS; PWA để học offline.
+2. Cấp 1 đủ ~500 từ lũy kế (28 bài) – từ được chọn theo hiểu biết, nên đối chiếu danh sách chính thức để thay từ lệch. Tiếp theo: Cấp 2 (lũy kế 1.272 từ → cần ~770 từ mới, ~40 bài) rồi Cấp 3. `node tools/validate.js` in số từ lũy kế theo cấp và báo từ trùng.
+3. Bổ sung nghe/đọc/ghép câu cho bài 1-13 → 1-28 và một đề thi HSK 1 đầy đủ.
+4. Thêm bài nghe/đọc/viết/dịch cho mỗi cấp; thêm đề thi thử đầy đủ.
+5. (Tùy chọn) Âm thanh thu sẵn thay cho TTS; PWA để học offline.
