@@ -71,6 +71,6 @@ Khi sửa CSS/JS/data, tăng `?v=` trong `index.html` để trình duyệt tải
 ## Bước tiếp theo
 1. Đối chiếu `STD` và định dạng đề HSK 3.0 với nguồn chính thức.
 2. Cấp 1 đủ ~500 từ lũy kế (28 bài) – từ được chọn theo hiểu biết, nên đối chiếu danh sách chính thức để thay từ lệch. Tiếp theo: Cấp 2 (lũy kế 1.272 từ → cần ~770 từ mới, ~40 bài) rồi Cấp 3. `node tools/validate.js` in số từ lũy kế theo cấp và báo từ trùng.
-3. Bổ sung nghe/đọc/ghép câu cho bài 1-13 → 1-28 và một đề thi HSK 1 đầy đủ.
+3. ✅ Luyện tập Cấp 1 đã đủ: 13 bài nghe, 4 bài đọc, 13 câu ghép câu, 12 câu điền chữ + 3 bài viết đoạn; đề `hsk1-full-01` (Nghe 20 + Đọc 20). Có thể thêm đề HSK 1 đầy đủ số 02.
 4. Thêm bài nghe/đọc/viết/dịch cho mỗi cấp; thêm đề thi thử đầy đủ.
 5. (Tùy chọn) Âm thanh thu sẵn thay cho TTS; PWA để học offline.
