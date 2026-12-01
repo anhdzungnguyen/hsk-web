@@ -27,7 +27,7 @@ const fmtTime=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padSt
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600);}
 
 /* ---------- Trạng thái ---------- */
-const DEF={onb:null,done:{},srs:{},sk:{},err:[],star:{},days:[],exams:[],place:null,nopy:false,tests:[]};
+const DEF={onb:null,done:{},srs:{},sk:{},err:[],star:{},days:[],exams:[],place:null,nopy:false,tests:[],lstep:{}};
 let S;
 const fresh=()=>JSON.parse(JSON.stringify(DEF));
 try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){S=fresh();}
@@ -51,6 +51,7 @@ function sanitizeState(d){
   o.srs={};Object.entries(obj(d.srs)).forEach(([k,v])=>{v=obj(v);o.srs[str(k)]={ef:num(v.ef)||2.5,iv:num(v.iv),reps:num(v.reps),due:num(v.due)};});
   o.sk={};Object.entries(obj(d.sk)).forEach(([k,v])=>{if(SKN[k])o.sk[k]={c:num(obj(v).c),t:num(obj(v).t)};});
   o.star={};Object.keys(obj(d.star)).forEach(k=>o.star[str(k)]=1);
+  o.lstep={};Object.entries(obj(d.lstep)).forEach(([k,v])=>{v=obj(v);o.lstep[str(k)]={cur:num(v.cur),max:num(v.max)};});
   o.days=arr(d.days).map(str).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));
   o.tests=arr(d.tests).map(t=>({id:str(obj(t).id),p:num(obj(t).p),d:num(obj(t).d)}));
   o.exams=arr(d.exams).map(x=>{x=obj(x);return {id:str(x.id),title:str(x.title),lv:num(x.lv),date:num(x.date),score:num(x.score),max:num(x.max),pct:num(x.pct),pass:!!x.pass,grade:str(x.grade),secs:arr(x.secs).map(s=>({name:str(obj(s).name),sc:num(obj(s).sc),max:num(obj(s).max),p:num(obj(s).p)}))};});
@@ -476,18 +477,32 @@ function vLesson(id,preview){
   if(!un&&!preview){set(`<div class="card center"><div style="font-size:40px">🔒</div><h2>Bài này đang khóa</h2><p class="mut">Hãy hoàn thành mục trước đó: <b>${esc(COURSE[i-1].title)}</b>.</p><a class="btn" href="#lesson/${COURSE[i-1].id}">Đến mục trước</a><a class="btn ghost" href="#lesson/${id}/xem">👀 Xem trước</a></div>`);return;}
   preview=preview&&!un?true:false;
   if(!preview)markDay();
-  let h=`<div class="crumb"><a href="#path">Lộ trình</a> › ${esc(lvName(L.lv))}</div><h1>${esc(L.id)} · ${esc(L.title)}</h1>
-  ${L.goal?`<p class="mut">🎯 ${esc(L.goal)}</p>`:''}${preview?'<div class="warn">👀 Chế độ xem trước: kết quả bài tập không được tính vào tiến độ.</div>':''}`;
-  (L.intro||[]).forEach(m=>h+=introHTML(m));
-  if(L.explain)h+=`<div class="card">${L.explain}</div>`;
-  if(L.words)h+=`<h2>📚 Từ mới (${L.words.length})</h2><div class="grid">${L.words.map(wordCard).join('')}</div>`;
-  if(L.chars)h+=`<h2>✍️ Chữ Hán mới</h2><div class="grid sm">${L.chars.map(ch=>`<div class="card"><div class="sp-between"><span class="big han">${esc(ch[0])}</span>${spk(ch[0])}</div>${pyS(ch[1])} · <span class="tag gold">${esc(ch[2])}</span><div><b>${esc(ch[3])}</b></div><div class="small mut">💡 ${esc(ch[4])}</div></div>`).join('')}</div>`;
-  if(L.grammar)h+=`<h2>📐 Ngữ pháp</h2>`+L.grammar.map((g,k)=>`<div class="card"><h3 style="margin-top:0">${k+1}. ${g.t}</h3><div>${g.d}</div>${(g.ex||[]).map(e=>`<div class="ex"><span class="han">${esc(e[0])}</span> ${spk(e[0])}<br>${pyS(e[1])}<div class="mut">${esc(e[2])}</div></div>`).join('')}${g.warn?`<div class="warn">⚠️ <b>Lỗi người Việt hay mắc:</b> ${g.warn}</div>`:''}</div>`).join('');
-  if(L.dialog)h+=`<h2>💬 Hội thoại <button class="btn sm ghost" data-say="${esc(L.dialog.map(d=>d[1]).join('\n'))}">▶ Nghe cả bài</button></h2><div class="card">${L.dialog.map(d=>`<div class="item"><span class="tag red" style="min-width:44px;text-align:center">${esc(d[0])}</span><div class="f"><div class="han" style="font-size:18px">${esc(d[1])}</div>${pyS(d[2])}<div class="mut">${esc(d[3])}</div></div>${spk(d[1])}</div>`).join('')}</div>`;
+  // Chia bài thành từng bước: Kiến thức → Từ mới → Chữ Hán → Ngữ pháp → Hội thoại → Bài tập
   const items=lessonItems(L),rv=preview?[]:genReview(L.id);
-  h+=`<div class="card center" style="margin-top:20px"><h3 style="margin-top:0">✍️ Bài tập (${items.length+rv.length} câu)</h3><p class="mut">Đạt ≥60% để hoàn thành bài${rv.length?' · có '+rv.length+' câu ôn từ bài trước':''}.</p><button class="btn" id="go">Bắt đầu làm bài</button></div>`;
-  set(h);
-  $('#go').onclick=()=>{
+  const steps=[];
+  if((L.intro||[]).length||L.explain)steps.push({ico:'📘',name:'Kiến thức',html:()=>(L.intro||[]).map(introHTML).join('')+(L.explain?`<div class="card">${L.explain}</div>`:'')});
+  if(L.words)steps.push({ico:'📚',name:'Từ mới',n:L.words.length,html:()=>`<p class="mut small">Bấm 🔊 để nghe, 🐢 nghe chậm, ⭐ đánh dấu từ khó. Từ sẽ vào lịch ôn khi bạn làm đạt bài tập.</p><div class="grid">${L.words.map(wordCard).join('')}</div>`});
+  if(L.chars)steps.push({ico:'✍️',name:'Chữ Hán',n:L.chars.length,html:()=>`<div class="grid sm">${L.chars.map(ch=>`<div class="card"><div class="sp-between"><span class="big han">${esc(ch[0])}</span>${spk(ch[0])}</div>${pyS(ch[1])} · <span class="tag gold">${esc(ch[2])}</span><div><b>${esc(ch[3])}</b></div><div class="small mut">💡 ${esc(ch[4])}</div></div>`).join('')}</div>`});
+  if(L.grammar)steps.push({ico:'📐',name:'Ngữ pháp',n:L.grammar.length,html:()=>L.grammar.map((g,k)=>`<div class="card"><h3 style="margin-top:0">${k+1}. ${g.t}</h3><div>${g.d}</div>${(g.ex||[]).map(e=>`<div class="ex"><span class="han">${esc(e[0])}</span> ${spk(e[0])}<br>${pyS(e[1])}<div class="mut">${esc(e[2])}</div></div>`).join('')}${g.warn?`<div class="warn">⚠️ <b>Lỗi người Việt hay mắc:</b> ${g.warn}</div>`:''}</div>`).join('')});
+  if(L.dialog)steps.push({ico:'💬',name:'Hội thoại',html:()=>`<p><button class="btn sm ghost" data-say="${esc(L.dialog.map(d=>d[1]).join('\n'))}">▶ Nghe cả bài</button></p><div class="card">${L.dialog.map(d=>`<div class="item"><span class="tag red" style="min-width:44px;text-align:center">${esc(d[0])}</span><div class="f"><div class="han" style="font-size:18px">${esc(d[1])}</div>${pyS(d[2])}<div class="mut">${esc(d[3])}</div></div>${spk(d[1])}</div>`).join('')}</div>`});
+  steps.push({ico:'🎯',name:'Bài tập',n:items.length+rv.length,html:()=>`<div class="card center"><h3 style="margin-top:0">✍️ Bài tập (${items.length+rv.length} câu)</h3><p class="mut">Đạt ≥60% để hoàn thành bài${rv.length?' · có '+rv.length+' câu ôn từ bài trước':''}.</p><button class="btn" id="go">Bắt đầu làm bài</button></div>`});
+  const last=steps.length-1;
+  const LS=preview?{cur:0,max:0}:(S.lstep[L.id]||(S.lstep[L.id]={cur:0,max:0}));   // xem trước: không lưu bước
+  if(S.done[L.id])LS.max=last;
+  let cur=Math.min(LS.cur,last);
+  set(`<div class="crumb"><a href="#path">Lộ trình</a> › ${esc(lvName(L.lv))}</div><h1>${esc(L.id)} · ${esc(L.title)}</h1>
+  ${L.goal?`<p class="mut">🎯 ${esc(L.goal)}</p>`:''}${preview?'<div class="warn">👀 Chế độ xem trước: kết quả bài tập không được tính vào tiến độ.</div>':''}
+  <div class="stepper" id="stp" role="tablist" aria-label="Các bước của bài"></div><div id="lsb"></div><div class="stepnav" id="snav"></div>`);
+  const show=k=>{
+    cur=Math.max(0,Math.min(last,k));LS.cur=cur;LS.max=Math.max(LS.max,cur);if(!preview)save();
+    $('#stp').innerHTML=steps.map((st,j)=>`<button type="button" role="tab" aria-selected="${j===cur}" class="${j===cur?'on':''}${j<=LS.max&&j!==cur?' seen':''}" data-step="${j}"><span class="n">${j<=LS.max&&j!==cur?'✓':j+1}</span><span class="l">${st.ico} ${esc(st.name)}${st.n?` <small>${st.n}</small>`:''}</span></button>`).join('');
+    $('#lsb').innerHTML=`<h2 style="margin-top:6px">${steps[cur].ico} ${esc(steps[cur].name)} <span class="mut small">· bước ${cur+1}/${steps.length}</span></h2>`+steps[cur].html();
+    $('#snav').innerHTML=(cur>0?`<button class="btn gray" data-step="${cur-1}">‹ ${esc(steps[cur-1].name)}</button>`:'<span></span>')+(cur<last?`<button class="btn" data-step="${cur+1}">Tiếp: ${esc(steps[cur+1].name)} ›</button>`:'');
+    $$('[data-step]').forEach(b=>b.onclick=()=>{show(+b.dataset.step);$('#stp').scrollIntoView({behavior:'smooth',block:'start'});});
+    const on=$('#stp .on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'});
+    const g=$('#go');if(g)g.onclick=start;
+  };
+  const start=()=>{
     const qs=items.concat(rv);
     runQuiz(app,qs,{title:L.id+' · Bài tập',srs:preview?'none':'lesson',onDone:res=>{
       const c_=res.filter(r=>r.ok).length,p=pct(c_,res.length),pass=p>=60;
@@ -498,6 +513,7 @@ function vLesson(id,preview){
       ${weakHTML(res)}<h2>Xem lại câu sai</h2>${resultsReview(res)}</div>`);
     }});
   };
+  show(cur);
 }
 function vCheck(c,i){
   const un=unlocked(i);
