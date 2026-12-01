@@ -22,6 +22,7 @@ Giao diện tiếng Việt, dùng tốt trên điện thoại và máy tính, ti
 | Nội dung Cấp 3 (53 bài, 972 từ → lũy kế 2.241 ≈ chỉ tiêu 2.245) + luyện tập + đề `hsk3-full-01` | ✅ đủ số lượng, chưa đối chiếu danh sách chính thức |
 | Nội dung Cấp 4 (58 bài, 1.001 từ → lũy kế 3.242 ≈ chỉ tiêu 3.245) + luyện tập + đề `hsk4-full-01` | ✅ đủ số lượng, chưa đối chiếu danh sách chính thức |
 | Nội dung Cấp 5 (56 bài, 1.104 từ → lũy kế 4.346 ≈ chỉ tiêu 4.316) + luyện tập (`practice-5.js`) + đề `hsk5-full-01` (`exams-5.js`) | ✅ đủ số lượng, chưa đối chiếu danh sách chính thức |
+| Từ chính thức bổ sung theo **Đề cương thi HSK 2025** (47 bài: 1-29, 2-44, 3-54→3-58, 4-59→4-72, 5-57→5-92; 1.205 từ) → phủ ~100% danh sách cấp 1–5; thẻ từ có nhãn "HSK 2025 · cấp N" | ✅ |
 | Nội dung Cấp 6 → 7–9: mỗi cấp 1 bài mẫu | ⏳ đang mở rộng |
 
 ### Lưu ý độ chính xác
@@ -43,6 +44,8 @@ data/lessons-2a…2g.js Cấp 2 (2-2 → 2-43)
 data/lessons-3a…3j.js Cấp 3 (3-2 → 3-53)
 data/lessons-4a…4j.js Cấp 4 (4-2 → 4-58)
 data/lessons-5a…5e.js Cấp 5 (5-2 → 5-56)
+data/lessons-s*.js    Từ chính thức bổ sung (Đề cương thi HSK 2025)
+data/official-2025.js danh sách từ Đề cương thi HSK 2025 (krmanik/HSK-3.0, CC BY-SA 4.0) – nhãn cấp chính thức
 data/practice-5.js    luyện tập Cấp 5 (nối vào LISTEN/READ/ORDER_X/WRITE/TRANS)
 data/exams-5.js       đề HSK 5
 data/practice.js      LISTEN, READ, ORDER_X, WRITE, TRANS, TRANS_RUB, PLACE
@@ -50,6 +53,7 @@ data/exams.js         HSK_EXAMS
 js/app.js             bộ máy: router hash, SRS, câu hỏi, thi thử, thống kê
 tools/validate.js     kiểm tra dữ liệu (lỗi chặn + cảnh báo: ví dụ thiếu từ, thiếu Hán Việt, số âm tiết, chữ Hán lũy kế)
 tools/bump.js         gắn ?v=hash cho file tĩnh
+tools/compare-official.js  đối chiếu từ vựng với danh sách chính thức (báo cáo: docs/doi-chieu-tu-vung.md)
 ```
 
 ## Chạy & triển khai
@@ -88,7 +92,7 @@ Khi sửa CSS/JS/data, chạy `node tools/bump.js`: gắn `?v=<hash nội dung>`
 - Bảo mật: CSP trong `vercel.json`; dữ liệu nhập vào được làm sạch.
 
 ## Bước tiếp theo
-1. Đối chiếu `STD` và định dạng đề HSK 3.0 với nguồn chính thức.
+1. ✅ Đã đối chiếu từ vựng (docs/doi-chieu-tu-vung.md) và bù đủ từ Đề cương thi HSK 2025 cấp 1–5. Các bài theo chủ đề cũ vẫn chứa nhiều từ thuộc cấp cao hơn / ngoài đề cương (có nhãn trên thẻ từ). Còn cần: đối chiếu `STD` (chữ Hán, ngữ pháp) và định dạng đề thi 2025. Cấp 6 nên soạn theo đúng danh sách đề cương 2025 cấp 6 (1.809 từ, web đã có ~600).
 2. Cấp 1 đủ ~500 từ lũy kế (28 bài) – từ được chọn theo hiểu biết, nên đối chiếu danh sách chính thức để thay từ lệch. Cấp 2 (43 bài, lũy kế 1.269), Cấp 3 (53 bài, lũy kế 2.241), Cấp 4 (58 bài, lũy kế 3.242) đã xong. Cấp 5 (56 bài, lũy kế 4.346) đã xong. Tiếp theo: Cấp 6 (lũy kế 5.456 → cần ~1.110 từ mới, ~56 bài; bài 6-1 đã có). Làm theo đợt ~12 bài, mỗi đợt validate → deploy → commit. `node tools/validate.js` in số từ lũy kế theo cấp và báo từ trùng.
 3. ✅ Luyện tập Cấp 1 đã đủ: 13 bài nghe, 4 bài đọc, 13 câu ghép câu, 12 câu điền chữ + 3 bài viết đoạn; đề `hsk1-full-01` (Nghe 20 + Đọc 20). Có thể thêm đề HSK 1 đầy đủ số 02.
 4. Thêm bài nghe/đọc/viết/dịch cho mỗi cấp; thêm đề thi thử đầy đủ.

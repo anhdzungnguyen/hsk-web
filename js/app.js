@@ -74,6 +74,25 @@ LESSONS.forEach(L=>(L.words||[]).forEach(w=>{
   WORDS.push(o);WMAP[w[0]]=o;
 }));
 
+/* ---------- Cấp chính thức theo Đề cương thi HSK 2025 ---------- */
+const OFF=window.HSK_OFFICIAL||{lv:{}},OFFLV={},OFFRAW={};
+Object.entries(OFF.lv).forEach(([lv,s])=>s.split(' ').forEach(raw=>{
+  lv=+lv;const add=f=>{if(f&&!(f in OFFLV)){OFFLV[f]=lv;}};
+  const b=raw.replace(/\d+$/,'');
+  (OFFRAW[lv]=OFFRAW[lv]||new Set()).add(b);
+  if(/[（(]/.test(b)){add(b.replace(/[（(][^）)]*[）)]/g,''));add(b.replace(/[（()）]/g,''));}else add(b);
+}));
+Object.keys(OFFLV).forEach(f=>{if(f.length>1&&f.endsWith('儿')&&!(f.slice(0,-1) in OFFLV))OFFLV[f.slice(0,-1)]=OFFLV[f];});
+const offLv=w=>{w=String(w).replace(/…|\.\.\./g,'');return OFFLV[w]??(w.length>1&&w.endsWith('儿')?OFFLV[w.slice(0,-1)]:undefined);};
+const offName=lv=>lv===7?'7–9':String(lv);
+function offTag(o){
+  if(!OFF.name)return '';
+  const ol=offLv(o.w),my=o.lv;
+  if(ol===undefined)return `<span class="tag" title="Không có trong danh sách từ của Đề cương thi HSK 2025">Ngoài đề cương</span>`;
+  const cls=my===undefined||ol===Math.max(1,my)?'ok':ol>my?'gold':'';
+  return `<span class="tag ${cls}" title="Cấp của từ này theo Đề cương thi HSK 2025">HSK 2025 · cấp ${offName(ol)}</span>`;
+}
+
 /* ---------- Lộ trình ---------- */
 const COURSE=[];
 LEVELS.forEach(lv=>{
@@ -365,10 +384,10 @@ function lessonItems(L){
 
 /* ---------- Thẻ từ & module Nhập môn ---------- */
 function wordCard(w){
-  const o=Array.isArray(w)?{w:w[0],py:w[1],vi:w[2],hv:w[3],ex:w[4],expy:w[5],exvi:w[6],near:w[7]}:w;
+  const o=Array.isArray(w)?Object.assign({},WMAP[w[0]]||{w:w[0],py:w[1],vi:w[2],hv:w[3],ex:w[4],expy:w[5],exvi:w[6],near:w[7]}):w;
   return `<div class="card wc"><div class="l"><span class="big han">${esc(o.w)}</span>${spk(o.w)}${spk(o.w,1)}</div><div class="r">
   <div class="sp-between"><div>${pyS(o.py)}</div><button class="star ${S.star[o.w]?'on':''}" data-star="${esc(o.w)}" title="Đánh dấu từ khó">⭐</button></div>
-  <div><b>${esc(o.vi)}</b></div>${o.hv?`<div><span class="tag gold">HV: ${esc(o.hv)}</span></div>`:''}
+  <div><b>${esc(o.vi)}</b></div><div>${o.hv?`<span class="tag gold">HV: ${esc(o.hv)}</span>`:''}${offTag(o)}</div>
   ${o.near?`<div class="near">↔ ${esc(o.near)}</div>`:''}
   ${o.ex?`<div class="ex"><span class="han">${esc(o.ex)}</span> ${spk(o.ex)}<br>${pyS(o.expy)}<div class="mut">${esc(o.exvi)}</div></div>`:''}</div></div>`;
 }
@@ -795,14 +814,16 @@ function vStats(){
 }
 
 /* ---------- Tra từ ---------- */
+let SEARCH_F=null;   // bộ lọc mở sẵn khi đi từ trang khác
 function vSearch(){
   set(`<h1>🔍 Tra từ</h1><input class="t" id="sq" placeholder="Nhập chữ Hán, pinyin (không dấu cũng được), nghĩa tiếng Việt hoặc âm Hán Việt…" autocomplete="off">
-  <div class="tabs"><button class="on" data-f="all">Tất cả (${WORDS.length})</button><button data-f="star">⭐ Từ khó</button></div><div id="sr" class="grid"></div>`);
-  let f='all';
+  <div class="tabs"><button class="on" data-f="all">Tất cả (${WORDS.length})</button><button data-f="star">⭐ Từ khó</button>${[1,2,3,4,5,6,7].map(l=>`<button data-f="o${l}" title="Từ thuộc cấp ${offName(l)} theo Đề cương thi HSK 2025">HSK 2025 · ${offName(l)}</button>`).join('')}<button data-f="none" title="Không có trong danh sách từ của Đề cương thi HSK 2025">Ngoài đề cương</button></div><div id="sr" class="grid"></div>`);
+  let f=SEARCH_F||'all';SEARCH_F=null;
+  if(f!=='all')$$('[data-f]').forEach(x=>x.classList.toggle('on',x.dataset.f===f));
   const LIM=120;
   const run=()=>{
     const q=$('#sq').value.trim(),ql=q.toLowerCase(),qs=stripTone(q),qp=qs.replace(/v/g,'u').replace(/[^a-z0-9]/g,'');   // gõ "lv" = "lü"
-    let r=f==='star'?WORDS.filter(w=>S.star[w.w]):WORDS;
+    let r=f==='star'?WORDS.filter(w=>S.star[w.w]):f==='none'?WORDS.filter(w=>offLv(w.w)===undefined):f[0]==='o'?WORDS.filter(w=>offLv(w.w)===+f.slice(1)):WORDS;
     if(q){
       // Xếp hạng: khớp đúng > bắt đầu bằng > chứa; ưu tiên cấp thấp
       const score=w=>{
@@ -830,7 +851,23 @@ function vStd(){
   set(`<h1>📋 Chuẩn HSK 3.0 (GF 0025—2021)</h1><p class="mut">Chỉ tiêu <b>lũy kế</b> theo "Chuẩn cấp độ trình độ tiếng Trung trong giáo dục tiếng Trung quốc tế". Số liệu soạn theo hiểu biết, <b>cần đối chiếu</b> văn bản gốc / chinesetest.cn.</p>
   <div class="card tw"><table><tr><th>Cấp</th><th>Âm tiết</th><th>Chữ Hán</th><th>Từ vựng</th><th>Ngữ pháp</th><th>Chữ viết tay</th></tr>${STD.map(r=>`<tr><td><b>${r[0]}</b></td>${r.slice(1).map(v=>`<td>${v.toLocaleString('vi-VN')}</td>`).join('')}</tr>`).join('')}</table></div>
   <div class="card"><h3 style="margin-top:0">3 chặng – 9 cấp</h3><ul><li><b>Sơ cấp</b>: cấp 1–3</li><li><b>Trung cấp</b>: cấp 4–6</li><li><b>Cao cấp</b>: cấp 7–9 (thi chung một bài, xếp loại theo điểm)</li></ul>
-  <p class="small mut">Nội dung trong ứng dụng hiện là <b>bộ mẫu</b> (${WORDS.length} từ, ${LESSONS.length} bài, ${EXAMS.length} đề) – đang mở rộng dần theo danh sách chính thức 11.092 từ.</p></div>`);
+  <p class="small mut">Ứng dụng hiện có ${WORDS.length} từ, ${LESSONS.length} bài, ${EXAMS.length} đề – đang mở rộng dần.</p></div>
+  ${OFF.name?offCoverage():''}`);
+}
+/* Độ phủ từ vựng so với Đề cương thi HSK 2025 */
+function offCoverage(){
+  const have=new Set();WORDS.forEach(w=>{const k=w.w.replace(/…|\.\.\./g,'');have.add(k);have.add(k+'儿');if(k.endsWith('儿'))have.add(k.slice(0,-1));});
+  let cum=0,cumHave=0;
+  const rows=[1,2,3,4,5,6,7].map(l=>{
+    const list=[...(OFFRAW[l]||[])];
+    const ok=list.filter(b=>[b,b.replace(/[（(][^）)]*[）)]/g,''),b.replace(/[（()）]/g,'')].some(f=>have.has(f)));
+    cum+=list.length;cumHave+=ok.length;
+    const atLv=WORDS.filter(w=>offLv(w.w)===l&&Math.max(1,w.lv)<=l).length;
+    return `<tr><td><b>${offName(l)}</b></td><td>${list.length.toLocaleString('vi-VN')}</td><td>${cum.toLocaleString('vi-VN')}</td><td>${ok.length.toLocaleString('vi-VN')} (${pct(ok.length,list.length)}%)</td><td>${atLv.toLocaleString('vi-VN')}</td><td><a href="#search" data-go="search" data-of="o${l}">Xem</a></td></tr>`;
+  });
+  return `<h2>📑 Đối chiếu Đề cương thi HSK 2025</h2><div class="note">Đề cương thi HSK công bố 11/2025 là cơ sở của kỳ thi HSK 3.0 từ 13/12/2026 và xếp cấp khác chuẩn GF 0025—2021 ở khoảng 40% số từ. Mỗi thẻ từ trong ứng dụng có nhãn <span class="tag ok">HSK 2025 · cấp N</span> (xanh = đúng cấp đang học, vàng = chính thức ở cấp cao hơn) hoặc <span class="tag">Ngoài đề cương</span>.</div>
+  <div class="card tw"><table><tr><th>Cấp</th><th>Số từ</th><th>Lũy kế</th><th>Ứng dụng đã có</th><th>Học đúng hạn*</th><th></th></tr>${rows.join('')}</table>
+  <p class="small mut">* Số từ của cấp đó đã được dạy ở cấp đó hoặc sớm hơn. Danh sách từ: bản số hóa <a href="https://github.com/krmanik/HSK-3.0" target="_blank" rel="noopener">krmanik/HSK-3.0</a> (CC BY-SA 4.0).</p></div>`;
 }
 
 /* =====================================================================
@@ -877,7 +914,7 @@ document.addEventListener('click',e=>{
   const sy=t.closest('[data-say]');if(sy){e.preventDefault();say(sy.dataset.say,sy.dataset.rate);return;}
   const st=t.closest('[data-star]');if(st){const w=st.dataset.star;if(S.star[w])delete S.star[w];else S.star[w]=1;save();$$(`[data-star="${CSS.escape(w)}"]`).forEach(x=>x.classList.toggle('on',!!S.star[w]));toast(S.star[w]?'Đã đánh dấu từ khó ⭐':'Đã bỏ đánh dấu');return;}
   const ob=t.closest('[data-onb]');if(ob){e.preventDefault();if(ob.dataset.onb==='new'){S.onb='new';save();go('lesson/0-1');}else go('level');return;}
-  const g=t.closest('[data-go]');if(g&&!g.disabled){e.preventDefault();go(g.dataset.go);return;}
+  const g=t.closest('[data-go]');if(g&&!g.disabled){e.preventDefault();if(g.dataset.of)SEARCH_F=g.dataset.of;go(g.dataset.go);return;}
   const lf=t.closest('[data-lvf]');if(lf){LVF=lf.dataset.lvf==='all'?'all':+lf.dataset.lvf;go('practice/'+lf.dataset.sub);return;}
   const rl=t.closest('a[data-reload]');if(rl&&rl.getAttribute('href')===location.hash){e.preventDefault();route();return;}
   if(document.body.classList.contains('nopy')){const py=t.closest('.py');if(py)py.classList.toggle('show');}
