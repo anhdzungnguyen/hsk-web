@@ -21,7 +21,8 @@ Giao diện tiếng Việt, dùng tốt trên điện thoại và máy tính, ti
 | Nội dung Cấp 2 (43 bài, 768 từ → lũy kế 1.269 ≈ chỉ tiêu 1.272) + luyện tập + đề `hsk2-full-01` | ✅ đủ số lượng, chưa đối chiếu danh sách chính thức |
 | Nội dung Cấp 3 (53 bài, 972 từ → lũy kế 2.241 ≈ chỉ tiêu 2.245) + luyện tập + đề `hsk3-full-01` | ✅ đủ số lượng, chưa đối chiếu danh sách chính thức |
 | Nội dung Cấp 4 (58 bài, 1.001 từ → lũy kế 3.242 ≈ chỉ tiêu 3.245) + luyện tập + đề `hsk4-full-01` | ✅ đủ số lượng, chưa đối chiếu danh sách chính thức |
-| Nội dung Cấp 5 → 7–9: mỗi cấp 1 bài mẫu | ⏳ đang mở rộng |
+| Nội dung Cấp 5 (56 bài, 1.104 từ → lũy kế 4.346 ≈ chỉ tiêu 4.316) + luyện tập (`practice-5.js`) + đề `hsk5-full-01` (`exams-5.js`) | ✅ đủ số lượng, chưa đối chiếu danh sách chính thức |
+| Nội dung Cấp 6 → 7–9: mỗi cấp 1 bài mẫu | ⏳ đang mở rộng |
 
 ### Lưu ý độ chính xác
 - Chỉ tiêu HSK 3.0 (mảng `STD` trong `data/core.js`) soạn theo hiểu biết về GF 0025—2021 – **cần đối chiếu** văn bản gốc / chinesetest.cn.
@@ -41,6 +42,9 @@ data/lessons-2-7.js   bài mẫu 2-1, 3-1 … 7-1
 data/lessons-2a…2g.js Cấp 2 (2-2 → 2-43)
 data/lessons-3a…3j.js Cấp 3 (3-2 → 3-53)
 data/lessons-4a…4j.js Cấp 4 (4-2 → 4-58)
+data/lessons-5a…5e.js Cấp 5 (5-2 → 5-56)
+data/practice-5.js    luyện tập Cấp 5 (nối vào LISTEN/READ/ORDER_X/WRITE/TRANS)
+data/exams-5.js       đề HSK 5
 data/practice.js      LISTEN, READ, ORDER_X, WRITE, TRANS, TRANS_RUB, PLACE
 data/exams.js         HSK_EXAMS
 js/app.js             bộ máy: router hash, SRS, câu hỏi, thi thử, thống kê
@@ -85,7 +89,7 @@ Khi sửa CSS/JS/data, chạy `node tools/bump.js`: gắn `?v=<hash nội dung>`
 
 ## Bước tiếp theo
 1. Đối chiếu `STD` và định dạng đề HSK 3.0 với nguồn chính thức.
-2. Cấp 1 đủ ~500 từ lũy kế (28 bài) – từ được chọn theo hiểu biết, nên đối chiếu danh sách chính thức để thay từ lệch. Cấp 2 (43 bài, lũy kế 1.269), Cấp 3 (53 bài, lũy kế 2.241), Cấp 4 (58 bài, lũy kế 3.242) đã xong. Tiếp theo: Cấp 5 (lũy kế 4.316 → cần ~1.070 từ mới, ~55 bài; bài 5-1 đã có). Làm theo đợt ~12 bài, mỗi đợt validate → deploy → commit. `node tools/validate.js` in số từ lũy kế theo cấp và báo từ trùng.
+2. Cấp 1 đủ ~500 từ lũy kế (28 bài) – từ được chọn theo hiểu biết, nên đối chiếu danh sách chính thức để thay từ lệch. Cấp 2 (43 bài, lũy kế 1.269), Cấp 3 (53 bài, lũy kế 2.241), Cấp 4 (58 bài, lũy kế 3.242) đã xong. Cấp 5 (56 bài, lũy kế 4.346) đã xong. Tiếp theo: Cấp 6 (lũy kế 5.456 → cần ~1.110 từ mới, ~56 bài; bài 6-1 đã có). Làm theo đợt ~12 bài, mỗi đợt validate → deploy → commit. `node tools/validate.js` in số từ lũy kế theo cấp và báo từ trùng.
 3. ✅ Luyện tập Cấp 1 đã đủ: 13 bài nghe, 4 bài đọc, 13 câu ghép câu, 12 câu điền chữ + 3 bài viết đoạn; đề `hsk1-full-01` (Nghe 20 + Đọc 20). Có thể thêm đề HSK 1 đầy đủ số 02.
 4. Thêm bài nghe/đọc/viết/dịch cho mỗi cấp; thêm đề thi thử đầy đủ.
 5. (Tùy chọn) Âm thanh thu sẵn thay cho TTS; PWA để học offline.
