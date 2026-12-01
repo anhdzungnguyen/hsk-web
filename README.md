@@ -44,17 +44,19 @@ data/lessons-4a…4j.js Cấp 4 (4-2 → 4-58)
 data/practice.js      LISTEN, READ, ORDER_X, WRITE, TRANS, TRANS_RUB, PLACE
 data/exams.js         HSK_EXAMS
 js/app.js             bộ máy: router hash, SRS, câu hỏi, thi thử, thống kê
-tools/validate.js     kiểm tra dữ liệu
+tools/validate.js     kiểm tra dữ liệu (lỗi chặn + cảnh báo: ví dụ thiếu từ, thiếu Hán Việt, số âm tiết, chữ Hán lũy kế)
+tools/bump.js         gắn ?v=hash cho file tĩnh
 ```
 
 ## Chạy & triển khai
 
 ```powershell
-node tools/validate.js          # kiểm tra dữ liệu trước khi đẩy
+node tools/validate.js          # kiểm tra dữ liệu + cảnh báo biên tập
+node tools/bump.js              # gắn hash phiên bản cho js/css/data
 npx http-server . -p 5180 -c-1  # chạy thử tại http://localhost:5180
 npx vercel deploy --prod        # triển khai Vercel
 ```
-Khi sửa CSS/JS/data, tăng `?v=` trong `index.html` để trình duyệt tải bản mới.
+Khi sửa CSS/JS/data, chạy `node tools/bump.js`: gắn `?v=<hash nội dung>` cho từng file trong `index.html` (Vercel cache js/css/data dạng immutable 1 năm, nên **bắt buộc** chạy trước khi deploy).
 
 ## Định dạng dữ liệu (giữ nguyên)
 
@@ -73,6 +75,13 @@ Khi sửa CSS/JS/data, tăng `?v=` trong `index.html` để trình duyệt tải
 **Đề thi** `HSK_EXAMS.push({id, lv, title, total, pass, passText, note?, grades?:[{name,min}], sections:[{name, sk, time(giây), points, note?, items:[...]}]})` – tổng `points` phải bằng `total`.
 
 **Thêm nội dung không cần sửa mã:** tạo file mới trong `data/` gọi `HSK_LESSONS.push(...)` / `HSK_EXAMS.push(...)`, thêm `<script src>` vào `index.html` **giữa** `core.js` và `app.js`, chạy `node tools/validate.js`.
+
+## Ghi chú bộ máy (12/2026)
+- SRS: từ chỉ vào lịch ôn khi **hoàn thành** bài (lượt ôn đầu: ngày hôm sau); mỗi câu trả lời chỉ chấm SRS một lần; Xem trước / thi thử / test xếp lớp không động vào SRS; "đã thuộc" = khoảng ôn ≥21 ngày; flashcard tối đa 50 thẻ/lượt, phím Space + 1–4, "Quên" quay lại cuối lượt.
+- Xếp lớp: trạng thái xong tính theo `S.place` (không ghi cứng vào `S.done`); tùy chọn thêm từ các cấp đã bỏ qua vào lịch ôn rải 60 ngày.
+- Phương án nhiễu tự loại từ trùng/chứa nghĩa, từ gần nghĩa (`near`), từ đồng âm (bỏ dấu).
+- Thi thử: đồng hồ theo mốc kết thúc; rời trang khi đang thi phải xác nhận.
+- Bảo mật: CSP trong `vercel.json`; dữ liệu nhập vào được làm sạch.
 
 ## Bước tiếp theo
 1. Đối chiếu `STD` và định dạng đề HSK 3.0 với nguồn chính thức.
