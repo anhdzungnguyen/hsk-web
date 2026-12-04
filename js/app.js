@@ -748,22 +748,84 @@ function examChart(list){
   return s+'</svg>';
 }
 function vExams(){
-  set(`<h1>📝 Thi thử</h1><div class="note">⚠️ Đề mô phỏng cấu trúc HSK hiện hành (rút gọn). Định dạng đề HSK 3.0 cấp 1–6 mới nhất <b>chưa được kiểm chứng</b> – hãy đối chiếu với chinesetest.cn.</div>
+  const card=x=>{const h=S.exams.filter(e=>e.id===x.id);const best=h.length?Math.max(...h.map(e=>e.pct)):null;const mins=Math.round(x.sections.reduce((s,c)=>s+c.time,0)/60);
+    return `<a class="card" href="#exam/${x.id}"><span class="tag red">${esc(lvName(x.lv))}</span> <span class="tag ok">Cấu trúc 2025</span><h3>${esc(x.title)}</h3><div class="mut small">${x.sections.map(s=>esc(s.name)+' '+s.n).join(' · ')} · ⏱ ${mins} phút · đề mới mỗi lần</div>${best!==null?`<div class="small" style="margin-top:6px">Tốt nhất: <b>${best}%</b> · ${h.length} lần</div>`:''}</a>`;};
+  set(`<h1>📝 Thi thử</h1>
+  <h2>🆕 Đề theo cấu trúc HSK 3.0 (Đề cương 2025)</h2><div class="note">Áp dụng từ kỳ thi 13/12/2026. Số câu và thời gian theo cấu trúc đã công bố (cấp 1–3 chia đến từng phần; cấp 4–6 cách chia Nghe/Đọc là ước tính). Câu có tranh trong đề thật được thay bằng dạng tương đương. Thang điểm HSK 3.0 cấp 1–6 <b>chưa công bố</b> – ngưỡng 60% chỉ để tham khảo. Khẩu ngữ (cấp 3–6) thi riêng, chưa có trong ứng dụng.</div>
+  <div class="grid">${[1,2,3,4,5,6].map(l=>x25Shell(l)).filter(Boolean).map(card).join('')}</div>
+  <h2>Đề cấu trúc cũ (HSK 2.0, rút gọn)</h2><div class="note">Các đề soạn sẵn theo dạng đề HSK 2.0 – vẫn hữu ích để luyện, nhưng <b>không còn đúng cấu trúc thi</b> từ 13/12/2026.</div>
   <div class="grid">${EXAMS.map(x=>{const h=S.exams.filter(e=>e.id===x.id);const best=h.length?Math.max(...h.map(e=>e.pct)):null;const mins=Math.round(x.sections.reduce((s,c)=>s+c.time,0)/60);
   return `<a class="card" href="#exam/${x.id}"><span class="tag red">${esc(lvName(x.lv))}</span><h3>${esc(x.title)}</h3><div class="mut small">${x.sections.map(s=>esc(s.name)).join(' · ')} · ⏱ ${mins} phút</div><div class="small">${esc(x.passText||'')}</div>${best!==null?`<div class="small" style="margin-top:6px">Tốt nhất: <b>${best}%</b> · ${h.length} lần</div>`:''}</a>`;}).join('')}</div>
   <h2>📈 Lịch sử thi</h2><div class="card">${examChart(S.exams)}${S.exams.length?`<div class="tw"><table><tr><th>#</th><th>Đề</th><th>Ngày</th><th>Điểm</th><th>Kết quả</th></tr>${S.exams.map((e,i)=>`<tr><td>${i+1}</td><td>${esc(e.title)}</td><td>${new Date(e.date).toLocaleDateString('vi-VN')}</td><td>${e.score}/${e.max}</td><td>${e.pass?`<span class="tag ok">${esc(e.grade||'Đạt')}</span>`:'<span class="tag red">Chưa đạt</span>'}</td></tr>`).join('')}</table></div>`:''}</div>`);
 }
+/* ---------- Đề HSK 3.0 (cấu trúc 2025) tự sinh từ ngân hàng câu hỏi ---------- */
+const F25=typeof HSK25_FORMAT!=='undefined'?HSK25_FORMAT:{};
+const x25Id=lv=>'hsk25-'+lv;
+function x25Shell(lv){
+  const f=F25[lv];if(!f)return null;
+  const secs=f.sections.map(s=>({name:s.name,sk:s.sk,time:s.time,points:100,est:s.est,parts:s.parts,n:s.parts.reduce((a,p)=>a+p.n,0)}));
+  const total=secs.length*100;
+  return {id:x25Id(lv),lv,f25:true,title:`HSK ${lv} – Đề cấu trúc 2025 (${f.q} câu)`,total,pass:Math.round(total*0.6),passText:`Tham khảo: đạt từ ${Math.round(total*0.6)}/${total} (60%) – thang điểm HSK 3.0 chưa công bố`,
+    note:`Mô phỏng phần thi viết HSK ${lv} theo Đề cương 2025: ${f.q} câu, ~${f.min} phút. Mỗi lần thi sinh đề mới từ từ vựng đề cương (cấp ≤ ${lv}) và ngân hàng câu hỏi của ứng dụng.${f.speak?` Khẩu ngữ (${f.speak}) thi riêng – chưa có trong ứng dụng.`:''}`,sections:secs};
+}
+function x25Build(lv){
+  const X=x25Shell(lv),used=new Set();
+  const lvw=w=>offLv(w.w);
+  const all=WORDS.filter(w=>w.ex&&w.exvi&&lvw(w)!==undefined&&lvw(w)<=lv);
+  const top=all.filter(w=>lvw(w)===lv),rest=all.filter(w=>lvw(w)<lv);
+  const pickW=(ok=()=>true)=>{for(let t=0;t<200;t++){const src=(Math.random()<0.7&&top.length)||!rest.length?top:rest;const w=src[Math.random()*src.length|0];if(w&&!used.has(w.w)&&ok(w)){used.add(w.w);return w;}}return null;};
+  const take=(pool,n)=>{const out=[];for(const x of shuffle(pool)){if(out.length>=n)break;const k=JSON.stringify(x).slice(0,200);if(used.has(k))continue;used.add(k);out.push(x);}return out;};
+  const Ls=LESSONS.filter(L=>L.lv===lv||(lv===1&&L.lv===0&&L.ex));
+  const lx=Ls.flatMap(L=>(L.ex||[]).map(q=>Object.assign({ref:L.id},q)));
+  const lis=LISTEN.filter(x=>x.lv===lv).map(x=>({t:'mc',audio:x.zh,q:esc(x.q),o:x.o,a:0,py:x.py,tvi:x.vi,ref:x.ref,k:x.k}));
+  const otherVi=(w,n)=>{const s=new Set([w.exvi]),o=[];for(const x of shuffle(WBYLV[w.lv]||WORDS)){if(o.length>=n)break;if(x.exvi&&!s.has(x.exvi)&&x.w!==w.w){s.add(x.exvi);o.push(x.exvi);}}return o;};
+  const blank=(w,rep)=>w.ex.includes(w.w)?w.ex.replace(w.w,rep):null;
+  const G={
+    lword:()=>{const w=pickW();return w&&{t:'mc',audio:w.w,q:'🎧 Nghe từ, chọn nghĩa đúng',o:[w.vi,...distract(w,'vi')],a:0,py:w.py,tvi:w.vi,ref:w.lid};},
+    lsent:()=>{const w=pickW();return w&&{t:'mc',audio:w.ex,q:'🎧 Nghe câu, chọn nghĩa đúng',o:[w.exvi,...otherVi(w,3)],a:0,py:w.expy,tvi:w.exvi,ref:w.lid};},
+    rmatch:()=>{const w=pickW();return w&&{t:'mc',q:`<span class="han" style="font-size:19px">${esc(w.ex)}</span><br>Câu này có nghĩa là?`,o:[w.exvi,...otherVi(w,3)],a:0,ref:w.lid};},
+    rfill:()=>{const w=pickW(x=>x.ex.includes(x.w));return w&&{t:'mc',q:`<span class="han" style="font-size:19px">${esc(blank(w,'＿＿'))}</span><br>Chọn từ điền vào chỗ trống`,o:[w.w,...distract(w,'w')],a:0,vi:w.exvi,ref:w.lid};},
+    wcomp:()=>{const w=pickW(x=>[...x.w].length>=2&&/^\p{Script=Han}+$/u.test(x.w));if(!w)return null;const cs=[...w.w],i=Math.random()*cs.length|0,c=cs[i];
+      const o=[c];for(const x of shuffle(WBYLV[w.lv]||WORDS)){if(o.length>=4)break;for(const d of x.w)if(/\p{Script=Han}/u.test(d)&&!o.includes(d)&&!cs.includes(d)){o.push(d);break;}}
+      return {t:'mc',q:`Chọn chữ còn thiếu: <span class="han" style="font-size:22px">${esc(cs.map((x,j)=>j===i?'＿':x).join(''))}</span> <span class="py">${esc(w.py)}</span> – ${esc(w.vi)}`,o,a:0,ref:w.lid};},
+    wchar:()=>{const w=pickW(x=>x.ex.includes(x.w));return w&&{t:'fill',q:`Viết chữ Hán theo pinyin: <span class="han" style="font-size:19px">${esc(blank(w,'（'+w.py+'）＿＿'))}</span>`,a:w.w,vi:w.exvi,ref:w.lid};},
+    wsent:()=>{const w=pickW();return w&&{t:'self',q:`Đặt một câu hoàn chỉnh có dùng từ <span class="han">${esc(w.w)}</span> (${esc(w.py)} – ${esc(w.vi)}).`,a:w.ex,rub:['Dùng đúng từ đã cho','Câu đúng ngữ pháp, đủ ý','Viết đúng chữ Hán'],ref:w.lid};},
+  };
+  const story=(min)=>{const ws=[];for(let k=0;k<5;k++){const w=pickW();if(w)ws.push(w);}
+    return {t:'self',pts:3,q:`Viết đoạn văn <b>≥${min} chữ</b>, dùng đủ các từ: <span class="han">${ws.map(w=>esc(w.w)).join('、')}</span>.`,a:'Gợi ý câu dùng từ:\n'+ws.map(w=>w.ex).join('\n'),rub:['Dùng đủ các từ cho sẵn, đúng nghĩa','Có mở – thân – kết, ý mạch lạc',`Đủ độ dài (≥${min} chữ)`,'Ít lỗi chữ và ngữ pháp']};};
+  const essay=(min)=>{const p=take(WRITE.filter(x=>x.t==='self'&&x.lv===lv),1)[0]||take(WRITE.filter(x=>x.t==='self'&&x.lv<lv&&x.lv>=lv-1),1)[0];
+    if(p)return Object.assign({},p,{pts:3,q:p.q+` <b>(≥${min} chữ)</b>`});return story(min);};
+  const gen=(kind,n,part)=>{
+    let out=[];
+    if(kind==='ldlg')out=take(lis.filter(x=>x.k!=='Đoạn văn').concat(lx.filter(q=>q.t==='mc'&&q.audio)),n);
+    else if(kind==='ltext')out=take(lis.filter(x=>x.k==='Đoạn văn'),n);
+    else if(kind==='rq')out=take(lx.filter(q=>q.t==='mc'&&!q.audio),n);
+    else if(kind==='word')out=take(ORDER_X.filter(x=>x.lv===lv).concat(lx.filter(q=>q.t==='order')),n);
+    else if(kind==='rtext'){for(const R of shuffle(READ.filter(x=>x.lv===lv))){if(out.length>=n)break;
+      R.qs.slice(0,n-out.length).forEach((q,j)=>out.push({t:'mc',q:(j===0?`<div class="ex han" style="white-space:pre-wrap;line-height:1.9">${esc(R.zh)}</div>`:'<span class="mut small">(Theo đoạn văn ở câu trên)</span><br>')+esc(q[0]),o:q[1],a:0,ref:R.ref}));}}
+    else if(kind==='wstory')out=[story(part.min)];
+    else if(kind==='wessay')out=[essay(part.min)];
+    const fb={ldlg:'lsent',ltext:'lsent',rq:'rfill',rtext:'rmatch',word:'wsent'}[kind]||kind;
+    for(let t=0;out.length<n&&t<n*3;t++){const g=G[fb]&&G[fb]();if(g)out.push(g);}
+    return out.map(it=>Object.assign({sk:part.sk},it));
+  };
+  X.sections.forEach(s=>{s.items=[];s.parts.forEach((p,pi)=>{const its=gen(p.kind,p.n,Object.assign({sk:s.sk},p));if(its[0])its[0].ph=`Phần ${pi+1} · ${p.d}`+(p.sub?` <span class="mut small">(${p.sub})</span>`:'');s.items.push(...its);});
+    s.note=s.parts.map((p,pi)=>`P${pi+1}: ${p.n} câu – ${p.d}`).join(' · ')+(s.est?' · (cách chia phần là ước tính)':'');});
+  return X;
+}
+const getExam=id=>EXAMS.find(e=>e.id===id)||(/^hsk25-[1-6]$/.test(id)?x25Shell(+id.slice(6)):null);
 function vExam(id){
-  const X=EXAMS.find(e=>e.id===id);
+  const X=getExam(id);
   if(!X){set('<div class="card">Không tìm thấy đề. <a href="#exams">Danh sách đề</a></div>');return;}
   set(`<div class="crumb"><a href="#exams">Thi thử</a></div><div class="card"><span class="tag red">${esc(lvName(X.lv))}</span><h1>${esc(X.title)}</h1>${X.note?`<p class="mut">${esc(X.note)}</p>`:''}
-  <div class="tw"><table><tr><th>Phần</th><th>Số câu</th><th>Thời gian</th><th>Điểm</th></tr>${X.sections.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.items.length}</td><td>${Math.round(s.time/60)} phút</td><td>${s.points}</td></tr>`).join('')}</table></div>
+  <div class="tw"><table><tr><th>Phần</th><th>Số câu</th><th>Thời gian</th><th>Điểm</th></tr>${X.sections.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.n||s.items.length}</td><td>${Math.round(s.time/60)} phút</td><td>${s.points}</td></tr>`).join('')}</table></div>
   <p><b>${esc(X.passText||'')}</b></p><div class="warn">Mỗi phần có đồng hồ riêng, hết giờ tự nộp. Đã nộp phần nào thì không quay lại phần đó. Bài nghe phát tối đa 2 lần, không có nghe chậm.</div>
   ${(()=>{const d=loadDraft(X.id);return d?`<div class="note">📝 Bạn có bài làm dở (phần ${d.sec+1}/${X.sections.length}${d.sec<X.sections.length?` · ${d.end>Date.now()?'còn '+fmtTime(Math.ceil((d.end-Date.now())/1000)):'đã hết giờ'}`:' · chờ tự chấm'}). <button class="btn sm" id="resume">▶ Làm tiếp</button></div>`:'';})()}
   <button class="btn" id="go">Bắt đầu thi${loadDraft(X.id)?' (làm lại từ đầu)':''}</button></div>`);
   $('#go').onclick=()=>{
     clearDraft();
-    const E={X,sec:0,items:X.sections.map(s=>s.items.map(prep)),ans:X.sections.map(s=>s.items.map(()=>null))};
+    const XX=X.f25?x25Build(X.lv):X;
+    const E={X:XX,sec:0,items:XX.sections.map(s=>s.items.map(prep)),ans:XX.sections.map(s=>s.items.map(()=>null))};
     EXAM={hash:location.hash||'#exam/'+X.id};
     examSection(E);
   };
@@ -773,9 +835,9 @@ function vExam(id){
 /* Lưu nháp bài thi (tải lại trang / rời trang vẫn làm tiếp được; đồng hồ vẫn chạy theo mốc kết thúc) */
 const DRAFT_KEY='hsk30_exam_draft';
 function saveDraft(E,end){try{localStorage.setItem(DRAFT_KEY,JSON.stringify({id:E.X.id,sec:E.sec,items:E.items,ans:E.ans,end}));}catch(e){}}
-function loadDraft(id){try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');const X=EXAMS.find(e=>e.id===id);
+function loadDraft(id){try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');const X=getExam(id);
   if(!d||d.id!==id||!X||!Array.isArray(d.items)||!Array.isArray(d.ans)||d.items.length!==X.sections.length||!(d.sec>=0&&d.sec<=X.sections.length))return null;
-  d.items.forEach((a,i)=>{if(!Array.isArray(a)||a.length!==X.sections[i].items.length)throw 0;});return d;}catch(e){return null;}}
+  d.items.forEach((a,i)=>{if(!Array.isArray(a)||!Array.isArray(d.ans[i])||a.length!==d.ans[i].length||(!X.f25&&a.length!==X.sections[i].items.length))throw 0;});return d;}catch(e){return null;}}
 function clearDraft(){try{localStorage.removeItem(DRAFT_KEY);}catch(e){}}
 function examSection(E,endAt){
   const s=E.X.sections[E.sec],items=E.items[E.sec],ans=E.ans[E.sec];
@@ -785,6 +847,7 @@ function examSection(E,endAt){
   set(`<div class="timer" id="tm"><span>${esc(E.X.title)} · <b style="font-size:14.5px">${esc(s.name)}</b> (${E.sec+1}/${E.X.sections.length})</span><b id="tl">${fmtTime(left)}</b></div>${s.note?`<div class="note">${esc(s.note)}</div>`:''}<div id="ql"></div><div class="card center"><button class="btn" id="sub">Nộp phần ${esc(s.name)}</button></div>`);
   const ql=$('#ql');
   items.forEach((it,k)=>{
+    if(it.ph)ql.append(el(`<h3 class="part">${it.ph}</h3>`));
     const box=el(`<div class="card"><div><span class="qnum">${k+1}</span></div>${it.q?`<div class="qt">${it.q}</div>`:''}</div>`);
     if(it.audio){let plays=2;const b=el(`<button class="btn sm">🔊 Nghe (còn ${plays} lượt)</button>`);b.onclick=()=>{if(plays<=0)return;plays--;say(it.audio);b.textContent=plays?`🔊 Nghe (còn ${plays} lượt)`:'🔇 Hết lượt nghe';if(!plays)b.disabled=true;};box.insertBefore(el('<div class="aud"></div>'),box.children[1]).append(b);}
     if(it.t==='mc')it.o.forEach((o,i)=>{const b=el(`<button class="opt${ans[k]===i?' sel':''}">${esc(o)}</button>`);b.onclick=()=>{ans[k]=i;$$('.opt',box).forEach(x=>x.classList.remove('sel'));b.classList.add('sel');keep();};box.append(b);});

@@ -196,3 +196,4 @@ footer{max-width:980px;margin:0 auto;padding:10px 16px 30px;color:var(--mut);fon
 @media(min-width:860px){.stepper{top:104px;scroll-margin-top:112px}}
 .x25{display:flex;gap:8px;align-items:flex-start;cursor:pointer;line-height:1.45}
 .x25 input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--red,#c0392b)}
+.part{margin:22px 0 8px;font-size:16px;color:var(--red,#c0392b)}
