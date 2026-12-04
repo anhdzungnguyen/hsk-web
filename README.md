@@ -87,9 +87,12 @@ Khi sửa CSS/JS/data, chạy `node tools/bump.js`: gắn `?v=<hash nội dung>`
 
 ## Ghi chú bộ máy (12/2026)
 - SRS: từ chỉ vào lịch ôn khi **hoàn thành** bài (lượt ôn đầu: ngày hôm sau); mỗi câu trả lời chỉ chấm SRS một lần; Xem trước / thi thử / test xếp lớp không động vào SRS; "đã thuộc" = khoảng ôn ≥21 ngày; flashcard tối đa 50 thẻ/lượt, phím Space + 1–4, "Quên" quay lại cuối lượt.
-- Xếp lớp: trạng thái xong tính theo `S.place` (không ghi cứng vào `S.done`); tùy chọn thêm từ các cấp đã bỏ qua vào lịch ôn rải 60 ngày.
+- Xếp lớp: trạng thái xong tính theo `S.place` (không ghi cứng vào `S.done`); test thích ứng theo từng cấp (3 câu cố định + 4 câu từ vựng ngẫu nhiên theo đề cương 2025, đạt ≥5/7 thì lên cấp); tùy chọn thêm từ thuộc đề cương (cấp ≤ cấp xếp lớp) vào lịch ôn, ≤25 từ/ngày (30–180 ngày).
 - Phương án nhiễu tự loại từ trùng/chứa nghĩa, từ gần nghĩa (`near`), từ đồng âm (bỏ dấu).
-- Thi thử: đồng hồ theo mốc kết thúc; rời trang khi đang thi phải xác nhận.
+- Thi thử: đồng hồ theo mốc kết thúc; bài làm lưu nháp (`hsk30_exam_draft`) – tải lại / rời trang vẫn làm tiếp được; rời trang khi đang thi phải xác nhận (dùng `replaceState`, không thêm mục lịch sử).
+- Chế độ ôn thi HSK 2025 (`S.exam25`): bài tập, kiểm tra chặng/thi chuyển cấp, ôn từ chỉ dùng từ có cấp đề cương ≤ cấp đang học; từ khác gắn nhãn "Mở rộng". Bộ từ theo cấp chính thức: `#deck/1..7`.
+- Hiệu năng: kiểm tra chặng/thi chuyển cấp chọn mẫu câu trước rồi mới sinh; `distract()` bốc ngẫu nhiên trong chỉ mục theo cấp (`WBYLV`) thay vì quét toàn bộ từ điển.
+- Gợi ý tối đa 40 từ mới/ngày (`S.newd`): quá mức thì bài học nhắc chuyển sang ôn từ.
 - Bảo mật: CSP trong `vercel.json`; dữ liệu nhập vào được làm sạch.
 
 ## Bước tiếp theo
@@ -98,3 +101,7 @@ Khi sửa CSS/JS/data, chạy `node tools/bump.js`: gắn `?v=<hash nội dung>`
 3. ✅ Luyện tập Cấp 1 đã đủ: 13 bài nghe, 4 bài đọc, 13 câu ghép câu, 12 câu điền chữ + 3 bài viết đoạn; đề `hsk1-full-01` (Nghe 20 + Đọc 20). Có thể thêm đề HSK 1 đầy đủ số 02.
 4. Thêm bài nghe/đọc/viết/dịch cho mỗi cấp; thêm đề thi thử đầy đủ.
 5. (Tùy chọn) Âm thanh thu sẵn thay cho TTS; PWA để học offline.
+
+## Nguồn dữ liệu & giấy phép
+- `data/official-2025.js` (danh sách từ Đề cương thi HSK 2025) lấy từ bản số hóa [krmanik/HSK-3.0](https://github.com/krmanik/HSK-3.0), giấy phép **CC BY-SA 4.0**. Khi dùng lại file này phải ghi nguồn và giữ cùng giấy phép.
+- Mã nguồn và nội dung bài học còn lại: chưa chọn giấy phép (mặc định giữ mọi quyền).

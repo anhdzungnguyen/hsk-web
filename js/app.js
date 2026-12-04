@@ -27,7 +27,7 @@ const fmtTime=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padSt
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600);}
 
 /* ---------- Trạng thái ---------- */
-const DEF={onb:null,done:{},srs:{},sk:{},err:[],star:{},days:[],exams:[],place:null,nopy:false,tests:[],lstep:{}};
+const DEF={onb:null,done:{},srs:{},sk:{},err:[],star:{},days:[],exams:[],place:null,nopy:false,tests:[],lstep:{},exam25:false,newd:{d:'',n:0}};
 let S;
 const fresh=()=>JSON.parse(JSON.stringify(DEF));
 try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){S=fresh();}
@@ -46,7 +46,8 @@ function sanitizeState(d){
   if(!d||typeof d!=='object'||typeof d.done!=='object')throw 0;
   const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},arr=v=>Array.isArray(v)?v:[],str=v=>v==null?'':String(v),num=v=>Number.isFinite(+v)?+v:0;
   const o=fresh();
-  o.onb=d.onb?str(d.onb):null;o.place=d.place==null?null:num(d.place);o.nopy=!!d.nopy;
+  o.onb=d.onb?str(d.onb):null;o.place=d.place==null?null:num(d.place);o.nopy=!!d.nopy;o.exam25=!!d.exam25;
+  o.newd={d:str(obj(d.newd).d),n:num(obj(d.newd).n)};
   Object.entries(obj(d.done)).forEach(([k,v])=>{if(v)o.done[str(k)]=true;});
   o.srs={};Object.entries(obj(d.srs)).forEach(([k,v])=>{v=obj(v);o.srs[str(k)]={ef:num(v.ef)||2.5,iv:num(v.iv),reps:num(v.reps),due:num(v.due)};});
   o.sk={};Object.entries(obj(d.sk)).forEach(([k,v])=>{if(SKN[k])o.sk[k]={c:num(obj(v).c),t:num(obj(v).t)};});
@@ -73,6 +74,9 @@ LESSONS.forEach(L=>(L.words||[]).forEach(w=>{
   const o={w:w[0],py:w[1],vi:w[2],hv:w[3],ex:w[4],expy:w[5],exvi:w[6],near:w[7],lid:L.id,lv:L.lv};
   WORDS.push(o);WMAP[w[0]]=o;
 }));
+/* Chỉ mục theo cấp / theo bài: tránh quét toàn bộ WORDS khi sinh câu hỏi */
+const WBYLV={},WBYL={};
+WORDS.forEach(w=>{(WBYLV[w.lv]=WBYLV[w.lv]||[]).push(w);(WBYL[w.lid]=WBYL[w.lid]||[]).push(w);});
 
 /* ---------- Cấp chính thức theo Đề cương thi HSK 2025 ---------- */
 const OFF=window.HSK_OFFICIAL||{lv:{}},OFFLV={},OFFRAW={};
@@ -92,6 +96,11 @@ function offTag(o){
   const cls=my===undefined||ol===Math.max(1,my)?'ok':ol>my?'gold':'';
   return `<span class="tag ${cls}" title="Cấp của từ này theo Đề cương thi HSK 2025">HSK 2025 · cấp ${offName(ol)}</span>`;
 }
+/* Chế độ ôn thi HSK 2025: từ "cốt lõi" của cấp lv = từ có trong đề cương ở cấp ≤ lv; còn lại là "mở rộng" */
+const isCore=(w,lv)=>{const o=offLv(w.w);return o!==undefined&&o<=Math.max(1,lv);};
+const coreOnly=(ws,lv,strict)=>{if(!S.exam25)return ws;const f=ws.filter(w=>isCore(w,lv));return f.length||strict?f:ws;};
+const deckWords=n=>WORDS.filter(w=>offLv(w.w)===n).sort((a,b)=>a.lv-b.lv||cIdx(a.lid)-cIdx(b.lid));
+const x25Toggle=()=>`<label class="x25"><input type="checkbox" data-x25 ${S.exam25?'checked':''}><span>🎯 <b>Chế độ ôn thi HSK 2025</b> <span class="mut small">– bài tập, kiểm tra và ôn từ chỉ dùng từ thuộc đề cương thi ở cấp đang học; từ khác thành "Mở rộng" (không bắt buộc).</span></span></label>`;
 
 /* ---------- Lộ trình ---------- */
 const COURSE=[];
@@ -104,7 +113,8 @@ LEVELS.forEach(lv=>{
   });
   COURSE.push({kind:'final',id:'fin-'+lv.id,lv:lv.id,covers:ls,title:lv.id===0?'Kiểm tra cuối phần Nhập môn':'Thi chuyển cấp – '+lv.name});
 });
-const cIdx=id=>COURSE.findIndex(c=>c.id===id);
+const CIDX={};COURSE.forEach((c,i)=>CIDX[c.id]=i);
+const cIdx=id=>CIDX[id]??-1;
 /* Mục coi là xong nếu đã làm đạt, hoặc thuộc cấp ≤ cấp xếp lớp (không ghi cứng vào S.done) */
 const isDone=c=>!!S.done[c.id]||(S.place>0&&c.lv>0&&c.lv<=S.place)||(S.place>0&&c.lv===0);
 const unlocked=i=>i<=0||isDone(COURSE[i-1]);
@@ -136,11 +146,14 @@ function say(text,rate){
 
 /* ---------- SRS (kiểu SM-2) ---------- */
 /* Thêm từ khi HOÀN THÀNH bài: lượt ôn đầu tiên là ngày mai (vừa học xong, chưa cần ôn) */
-function addWords(ws){(ws||[]).forEach(w=>{if(!S.srs[w[0]])S.srs[w[0]]={ef:2.5,iv:0,reps:0,due:Date.now()+DAY};});save();}
-/* Từ của các cấp đã bỏ qua khi xếp lớp: coi như đã biết, rải lịch ôn kiểm tra trong 60 ngày */
+const NEW_MAX=40;   // gợi ý tối đa số từ mới mỗi ngày
+const newToday=()=>S.newd&&S.newd.d===today()?S.newd.n:0;
+function addWords(ws){let k=0;(ws||[]).forEach(w=>{if(!S.srs[w[0]]){S.srs[w[0]]={ef:2.5,iv:0,reps:0,due:Date.now()+DAY};k++;}});S.newd={d:today(),n:newToday()+k};save();return k;}
+/* Từ của các cấp đã bỏ qua khi xếp lớp: coi như đã biết, chỉ lấy từ thuộc đề cương 2025 (cấp ≤ maxLv), rải lịch ôn kiểm tra trong ~150 ngày (≤ 25 từ/ngày) */
+function knownWords(maxLv){return WORDS.filter(w=>w.lv>0&&!S.srs[w.w]&&isCore(w,maxLv));}
 function addKnownWords(maxLv){
-  const ws=shuffle(WORDS.filter(w=>w.lv>0&&w.lv<=maxLv&&!S.srs[w.w]));
-  ws.forEach((w,i)=>{S.srs[w.w]={ef:2.5,iv:7,reps:2,due:Date.now()+DAY*(1+Math.floor(i*60/ws.length))};});
+  const ws=shuffle(knownWords(maxLv)),days=Math.max(30,Math.min(180,Math.ceil(ws.length/25)));
+  ws.forEach((w,i)=>{S.srs[w.w]={ef:2.5,iv:7,reps:2,due:Date.now()+DAY*(1+Math.floor(i*days/ws.length))};});
   save();return ws.length;
 }
 /* Chỉ chấm cho từ đã có trong lịch ôn – không tự tạo mục mới */
@@ -155,7 +168,9 @@ function grade(w,q){
   }
   save();
 }
-const dueList=()=>Object.keys(S.srs).filter(w=>S.srs[w].due<=Date.now()&&WMAP[w]);
+/* Cấp đang học (dùng cho chế độ ôn thi): cấp của mục hiện tại, tối thiểu 1 */
+const studyLv=()=>{const c=curItem();return c?Math.max(1,c.lv):9;};
+const dueList=()=>{const now=Date.now(),lv=S.exam25?studyLv():0;return Object.keys(S.srs).filter(w=>S.srs[w].due<=now&&WMAP[w]&&(!lv||isCore(WMAP[w],lv)));};
 const MASTER_IV=21,SESSION_MAX=50;
 const mastered=()=>Object.keys(S.srs).filter(w=>S.srs[w].iv>=MASTER_IV);
 const masteredChars=()=>{const s=new Set();mastered().forEach(w=>[...w].forEach(c=>{if(/\p{Script=Han}/u.test(c))s.add(c);}));return s;};
@@ -333,16 +348,19 @@ function clash(w,x){
   if((w.near&&w.near.includes(x.w))||(x.near&&x.near.includes(w.w)))return true;
   return false;
 }
+/* Phương án nhiễu: bốc ngẫu nhiên từ cùng cấp ±1 và chỉ kiểm tra clash() cho ứng viên được bốc (không quét toàn bộ từ điển) */
 function distract(w,key,n=3){
-  const ok=x=>!clash(w,x);
-  const near=WORDS.filter(x=>Math.abs(x.lv-w.lv)<=1&&ok(x));
-  const pool=near.length>=n+3?near:WORDS.filter(ok);
   const out=[];
-  for(const x of shuffle(pool)){
-    if(out.length>=n)break;
-    if(out.some(y=>y[key]===x[key]||(key==='w'&&pyKey(y.py)===pyKey(x.py))))continue;
+  const tryAdd=x=>{
+    if(!x||out.length>=n||out.includes(x)||clash(w,x))return;
+    if(out.some(y=>y[key]===x[key]||(key==='w'&&pyKey(y.py)===pyKey(x.py))))return;
     out.push(x);
-  }
+  };
+  const near=[];for(let l=w.lv-1;l<=w.lv+1;l++)if(WBYLV[l])near.push(WBYLV[l]);
+  const nTot=near.reduce((s,a)=>s+a.length,0);
+  for(let t=0;t<60&&out.length<n&&nTot;t++){let r=Math.random()*nTot|0;for(const a of near){if(r<a.length){tryAdd(a[r]);break;}r-=a.length;}}
+  if(out.length<n)for(const x of shuffle(near.flat()))tryAdd(x);
+  if(out.length<n)for(const x of shuffle(WORDS))tryAdd(x);
   return out.map(x=>x[key]);
 }
 function vq(w,mode){
@@ -357,7 +375,9 @@ const MODES=['zh2vi','vi2zh','audio2zh','zh2py'];
 const genVocab=(ws,n)=>sample(ws,n).map(w=>vq(w,MODES[Math.random()*4|0]));
 function genReview(lid){
   const ci=cIdx(lid);
-  const prev=WORDS.filter(w=>cIdx(w.lid)<ci);
+  const lv=(COURSE[ci]||{}).lv||1;
+  let prev=WORDS.filter(w=>w.lv<=lv&&cIdx(w.lid)<ci);
+  if(S.exam25)prev=prev.filter(w=>isCore(w,lv));
   if(!prev.length)return [];
   const due=prev.filter(w=>S.srs[w.w]&&S.srs[w.w].due<=Date.now());
   const pick=shuffle(due).concat(shuffle(prev.filter(w=>!due.includes(w)))).slice(0,5);
@@ -375,19 +395,22 @@ function introEx(m){
   if(m==='greet'){sample(GREET,3).forEach(g=>Q.push({t:'mc',audio:g[0],q:`🎧 ${hz(g[0])} nghĩa là?`,o:[g[2],...sample(GREET.filter(y=>y!==g),3).map(y=>y[2])],a:0,sk:'listening',cat:'Giao tiếp',py:g[1],tvi:g[2],ref:'0-8'}));}
   return Q;
 }
-function lessonItems(L){
-  let it=[];(L.intro||[]).forEach(m=>it=it.concat(introEx(m)));
-  it=it.concat((L.ex||[]).map(q=>Object.assign({ref:L.id},q)));
-  if(L.words)it=it.concat(genVocab(WORDS.filter(w=>w.lid===L.id),5));
-  return it;
+/* Nguồn câu hỏi của một bài, dạng hàm sinh: bài kiểm tra chặng / thi chuyển cấp chọn mẫu trước rồi mới sinh câu */
+function lessonSrc(L,strict){
+  const s=[];
+  (L.intro||[]).forEach(m=>introEx(m).forEach(q=>s.push(()=>q)));
+  (L.ex||[]).forEach(q=>s.push(()=>Object.assign({ref:L.id},q)));
+  if(L.words)sample(coreOnly(WBYL[L.id]||[],L.lv,strict),5).forEach(w=>s.push(()=>vq(w,MODES[Math.random()*4|0])));
+  return s;
 }
+const lessonItems=L=>lessonSrc(L).map(f=>f());
 
 /* ---------- Thẻ từ & module Nhập môn ---------- */
 function wordCard(w){
   const o=Array.isArray(w)?Object.assign({},WMAP[w[0]]||{w:w[0],py:w[1],vi:w[2],hv:w[3],ex:w[4],expy:w[5],exvi:w[6],near:w[7]}):w;
   return `<div class="card wc"><div class="l"><span class="big han">${esc(o.w)}</span>${spk(o.w)}${spk(o.w,1)}</div><div class="r">
   <div class="sp-between"><div>${pyS(o.py)}</div><button class="star ${S.star[o.w]?'on':''}" data-star="${esc(o.w)}" title="Đánh dấu từ khó">⭐</button></div>
-  <div><b>${esc(o.vi)}</b></div><div>${o.hv?`<span class="tag gold">HV: ${esc(o.hv)}</span>`:''}${offTag(o)}</div>
+  <div><b>${esc(o.vi)}</b></div><div>${o.hv?`<span class="tag gold">HV: ${esc(o.hv)}</span>`:''}${offTag(o)}${S.exam25&&o.lv!==undefined&&!isCore(o,o.lv)?'<span class="tag" title="Không thuộc đề cương thi ở cấp này – không bắt buộc">Mở rộng</span>':''}</div>
   ${o.near?`<div class="near">↔ ${esc(o.near)}</div>`:''}
   ${o.ex?`<div class="ex"><span class="han">${esc(o.ex)}</span> ${spk(o.ex)}<br>${pyS(o.expy)}<div class="mut">${esc(o.exvi)}</div></div>`:''}</div></div>`;
 }
@@ -427,7 +450,7 @@ function vWelcome(){
   <h2>Bạn đang ở trình độ nào?</h2>
   <div class="grid">
     <a class="card" href="#lesson/0-1" data-onb="new"><div style="font-size:34px">🌱</div><h3>Tôi mới bắt đầu</h3><p class="mut">Học từ con số 0: pinyin, thanh điệu, nét chữ, bộ thủ.</p></a>
-    <a class="card" href="#level" data-onb="know"><div style="font-size:34px">🎯</div><h3>Tôi đã biết tiếng Trung</h3><p class="mut">Làm test xếp lớp 21 câu (~8 phút) để bỏ qua phần đã biết.</p></a>
+    <a class="card" href="#level" data-onb="know"><div style="font-size:34px">🎯</div><h3>Tôi đã biết tiếng Trung</h3><p class="mut">Làm test xếp lớp theo từng cấp (7 câu mỗi cấp, dừng khi chưa đạt) để bỏ qua phần đã biết.</p></a>
   </div>
   <div class="card"><h3 style="margin-top:0">Có gì trong ứng dụng?</h3><ul>
   <li>Lộ trình 8 chặng: Nhập môn → Sơ cấp (1–3) → Trung cấp (4–6) → Cao cấp (7–9).</li>
@@ -457,7 +480,7 @@ function vHome(){
    <a class="card" href="#practice/listen"><div style="font-size:26px">🎧</div><b>Luyện nghe</b><div class="mut small">${LISTEN.length} bài</div></a>
    <a class="card" href="#errors"><div style="font-size:26px">📕</div><b>Sổ lỗi sai</b><div class="mut small">${S.err.length} câu</div></a>
    <a class="card" href="#search"><div style="font-size:26px">🔍</div><b>Tra từ</b><div class="mut small">${WORDS.length} từ</div></a>
-   <a class="card" href="#level"><div style="font-size:26px">🎯</div><b>Test trình độ</b><div class="mut small">21 câu</div></a>
+   <a class="card" href="#level"><div style="font-size:26px">🎯</div><b>Test trình độ</b><div class="mut small">Theo từng cấp</div></a>
    <a class="card" href="#std"><div style="font-size:26px">📋</div><b>Chuẩn HSK 3.0</b><div class="mut small">Chỉ tiêu 9 cấp</div></a>
   </div>`);
 }
@@ -468,7 +491,7 @@ function calcStreak(){
   return n;
 }
 function vPath(){
-  let h='<h1>🗺️ Lộ trình học</h1><p class="mut">Hoàn thành mục trước để mở mục sau. Mục đang khóa vẫn có thể <b>Xem trước</b> (không tính tiến độ).</p>';
+  let h='<h1>🗺️ Lộ trình học</h1><p class="mut">Hoàn thành mục trước để mở mục sau. Mục đang khóa vẫn có thể <b>Xem trước</b> (không tính tiến độ).</p>'+`<div class="card">${x25Toggle()}<p class="small mut" style="margin:8px 0 0">Muốn học thẳng danh sách từ của kỳ thi? Dùng <a href="#deck">📑 Bộ từ HSK 2025 theo cấp</a>.</p></div>`;
   let stage='';
   LEVELS.forEach(lv=>{
     const its=COURSE.map((c,i)=>[c,i]).filter(([c])=>c.lv===lv.id);if(!its.length)return;
@@ -500,7 +523,10 @@ function vLesson(id,preview){
   const items=lessonItems(L),rv=preview?[]:genReview(L.id);
   const steps=[];
   if((L.intro||[]).length||L.explain)steps.push({ico:'📘',name:'Kiến thức',html:()=>(L.intro||[]).map(introHTML).join('')+(L.explain?`<div class="card">${L.explain}</div>`:'')});
-  if(L.words)steps.push({ico:'📚',name:'Từ mới',n:L.words.length,html:()=>`<p class="mut small">Bấm 🔊 để nghe, 🐢 nghe chậm, ⭐ đánh dấu từ khó. Từ sẽ vào lịch ôn khi bạn làm đạt bài tập.</p><div class="grid">${L.words.map(wordCard).join('')}</div>`});
+  if(L.words)steps.push({ico:'📚',name:'Từ mới',n:L.words.length,html:()=>{
+    const ws=L.words.map(w=>WMAP[w[0]]||w),core=S.exam25?ws.filter(w=>w.w&&isCore(w,L.lv)):ws,ext=S.exam25?ws.filter(w=>!core.includes(w)):[];
+    const nt=newToday(),warnNew=!preview&&!S.done[L.id]&&nt>=NEW_MAX?`<div class="warn">Hôm nay bạn đã thêm ${nt} từ mới vào lịch ôn. Nên dừng học bài mới và <a href="#review">ôn từ</a> để tránh dồn ${nt}+ từ phải ôn vào ngày mai.</div>`:'';
+    return `${warnNew}<p class="mut small">Bấm 🔊 để nghe, 🐢 nghe chậm, ⭐ đánh dấu từ khó. Từ sẽ vào lịch ôn khi bạn làm đạt bài tập.</p>${S.exam25?`<div class="note">🎯 Chế độ ôn thi HSK 2025: <b>${core.length}</b> từ cốt lõi của cấp ${L.lv||1}${ext.length?` · ${ext.length} từ mở rộng (không bắt buộc, ở cuối)`:''}.</div>`:''}<div class="grid">${core.concat(ext).map(wordCard).join('')}</div>`;}});
   if(L.chars)steps.push({ico:'✍️',name:'Chữ Hán',n:L.chars.length,html:()=>`<div class="grid sm">${L.chars.map(ch=>`<div class="card"><div class="sp-between"><span class="big han">${esc(ch[0])}</span>${spk(ch[0])}</div>${pyS(ch[1])} · <span class="tag gold">${esc(ch[2])}</span><div><b>${esc(ch[3])}</b></div><div class="small mut">💡 ${esc(ch[4])}</div></div>`).join('')}</div>`});
   if(L.grammar)steps.push({ico:'📐',name:'Ngữ pháp',n:L.grammar.length,html:()=>L.grammar.map((g,k)=>`<div class="card"><h3 style="margin-top:0">${k+1}. ${g.t}</h3><div>${g.d}</div>${(g.ex||[]).map(e=>`<div class="ex"><span class="han">${esc(e[0])}</span> ${spk(e[0])}<br>${pyS(e[1])}<div class="mut">${esc(e[2])}</div></div>`).join('')}${g.warn?`<div class="warn">⚠️ <b>Lỗi người Việt hay mắc:</b> ${g.warn}</div>`:''}</div>`).join('')});
   if(L.dialog)steps.push({ico:'💬',name:'Hội thoại',html:()=>`<p><button class="btn sm ghost" data-say="${esc(L.dialog.map(d=>d[1]).join('\n'))}">▶ Nghe cả bài</button></p><div class="card">${L.dialog.map(d=>`<div class="item"><span class="tag red" style="min-width:44px;text-align:center">${esc(d[0])}</span><div class="f"><div class="han" style="font-size:18px">${esc(d[1])}</div>${pyS(d[2])}<div class="mut">${esc(d[3])}</div></div>${spk(d[1])}</div>`).join('')}</div>`});
@@ -541,8 +567,8 @@ function vCheck(c,i){
   <p>Nội dung: ${c.covers.map(L=>`<span class="tag">${esc(L.id)} · ${esc(L.title)}</span>`).join(' ')}</p>
   <p class="mut">Không hiện đáp án trong khi làm. Cần đạt <b>≥80%</b> để đi tiếp.</p><button class="btn" id="go">Bắt đầu</button></div>`);
   $('#go').onclick=()=>{
-    let pool=[];c.covers.forEach(L=>{pool=pool.concat(lessonItems(L));});
-    const qs=sample(pool,Math.min(pool.length,c.kind==='final'?20:15));
+    const pool=c.covers.flatMap(L=>lessonSrc(L,true));
+    const qs=sample(pool,Math.min(pool.length,c.kind==='final'?20:15)).map(f=>f());
     runQuiz(app,qs,{fb:false,title:c.title,onDone:res=>{
       const k=res.filter(r=>r.ok).length,p=pct(k,res.length),pass=p>=80;
       if(pass){S.done[c.id]=true;}
@@ -587,7 +613,8 @@ function vReview(sub){
     show();return;
   }
   if(MODES.includes(sub)){
-    const src=(due.length?due:Object.keys(S.srs)).filter(w=>WMAP[w]);
+    const lv=studyLv();
+    const src=(due.length?due:Object.keys(S.srs)).filter(w=>WMAP[w]&&(!S.exam25||isCore(WMAP[w],lv)));
     if(!src.length){go('review');return;}
     const qs=sample(src,Math.min(12,src.length)).map(w=>vq(WMAP[w],sub));
     runQuiz(app,qs,{title:'Ôn từ',srs:due.length?'review':'lesson',onDone:res=>{const k=res.filter(r=>r.ok).length;set(`<div class="qwrap"><div class="card center"><h2>Kết quả: ${k}/${res.length}</h2><a class="btn" href="#review">Về trang ôn từ</a></div>${resultsReview(res)}</div>`);}});
@@ -598,8 +625,33 @@ function vReview(sub){
   ${total?'':'<div class="warn">Bạn chưa có từ nào để ôn. Từ mới được thêm khi bạn hoàn thành bài học (lượt ôn đầu tiên vào ngày hôm sau).</div>'}
   <div class="card"><h3 style="margin-top:0">🃏 Flashcard</h3><p class="mut">Lật thẻ (phím Space) rồi tự đánh giá (phím 1–4): Quên → thẻ quay lại cuối lượt và ôn lại sau 10 phút; Khó / Được / Dễ → giãn dần khoảng cách ôn. Mỗi lượt tối đa ${SESSION_MAX} thẻ.</p>
   <button class="btn" data-go="review/flash" ${due.length?'':'disabled'}>Ôn ${Math.min(due.length,SESSION_MAX)}${due.length>SESSION_MAX?'/'+due.length:''} từ đến hạn</button><button class="btn ghost" data-go="review/star" ${stars.length?'':'disabled'}>⭐ Ôn từ khó (${stars.length})</button></div>
+  <div class="card"><h3 style="margin-top:0">📑 Bộ từ HSK 2025 theo cấp</h3><p class="mut">Học thẳng danh sách từ của Đề cương thi HSK 2025: xem thẻ, thêm vào lịch ôn, luyện nhanh.</p><a class="btn ghost" href="#deck">Mở bộ từ</a></div>
+  <div class="card">${x25Toggle()}</div>
   <div class="card"><h3 style="margin-top:0">🎯 Ôn theo chế độ</h3><p class="mut">${due.length?'Ưu tiên các từ đến hạn.':'Không có từ đến hạn – luyện ngẫu nhiên từ đã học.'}</p>
   <div class="grid sm">${[['zh2vi','👁️ Nhìn chữ → nghĩa'],['vi2zh','🇻🇳 Nhìn nghĩa → chữ'],['audio2zh','🎧 Nghe → chọn chữ'],['zh2py','🔤 Nhìn chữ → pinyin']].map(([m,l])=>`<button class="btn gray" data-go="review/${m}" ${total?'':'disabled'} style="margin:0">${l}</button>`).join('')}</div></div>`);
+}
+
+/* ---------- Bộ từ theo cấp của Đề cương thi HSK 2025 ---------- */
+function vDeck(n){
+  n=+n;
+  if(!(n>=1&&n<=7)){
+    set(`<div class="crumb"><a href="#review">Ôn từ</a></div><h1>📑 Bộ từ HSK 2025 theo cấp</h1><p class="mut">Danh sách từ chính thức của Đề cương thi HSK 2025, độc lập với thứ tự bài trong lộ trình – dùng để ôn đúng phạm vi đề thi.</p>
+    <div class="grid sm">${[1,2,3,4,5,6,7].map(l=>{const ws=deckWords(l),k=ws.filter(w=>S.srs[w.w]).length,m=ws.filter(w=>S.srs[w.w]&&S.srs[w.w].iv>=MASTER_IV).length;
+      return `<a class="card" href="#deck/${l}"><span class="tag ok">HSK 2025 · cấp ${offName(l)}</span><h3 style="margin:8px 0 4px">${ws.length.toLocaleString('vi-VN')} từ</h3><div class="small mut">Đang học ${k} · đã thuộc ${m}</div><div class="bar" style="height:6px;margin-top:8px"><i style="width:${pct(k,ws.length)}%"></i></div></a>`;}).join('')}</div>`);
+    return;
+  }
+  const ws=deckWords(n),fresh_=ws.filter(w=>!S.srs[w.w]),inS=ws.length-fresh_.length;
+  let shown=60;
+  set(`<div class="crumb"><a href="#deck">Bộ từ HSK 2025</a></div><h1>HSK 2025 · cấp ${offName(n)} <span class="mut" style="font-size:16px">${ws.length.toLocaleString('vi-VN')} từ</span></h1>
+  <div class="card"><p style="margin-top:0">Đang trong lịch ôn: <b>${inS}</b>/${ws.length} · chưa học: <b>${fresh_.length}</b></p>
+  <button class="btn" id="dq" ${ws.length?'':'disabled'}>🎯 Luyện nhanh 20 câu</button><button class="btn ghost" id="dadd" ${fresh_.length?'':'disabled'}>➕ Thêm ${fresh_.length} từ chưa học vào lịch ôn</button>
+  <p class="small mut" style="margin-bottom:0">Từ thêm vào được rải 20 từ/ngày (từ ngày mai) để không dồn lịch ôn.</p></div>
+  <div id="dg" class="grid"></div><div class="center" id="dm"></div>`);
+  const draw=()=>{$('#dg').innerHTML=ws.slice(0,shown).map(w=>wordCard(w).replace('<div class="r">',`<div class="r"><span class="tag">${esc(lvName(w.lv))} · <a href="#lesson/${w.lid}/xem">${w.lid}</a></span>`)).join('');
+    $('#dm').innerHTML=shown<ws.length?`<button class="btn gray" id="more">Xem thêm (${shown}/${ws.length})</button>`:'';const m=$('#more');if(m)m.onclick=()=>{shown+=120;draw();};};
+  draw();
+  $('#dadd').onclick=()=>{const now=Date.now();shuffle(fresh_).forEach((w,i)=>{S.srs[w.w]={ef:2.5,iv:0,reps:0,due:now+DAY*(1+Math.floor(i/20))};});save();toast(`Đã thêm ${fresh_.length} từ – ${Math.ceil(fresh_.length/20)} ngày, 20 từ/ngày`);vDeck(n);};
+  $('#dq').onclick=()=>runQuiz(app,sample(ws,Math.min(20,ws.length)).map(w=>vq(w,MODES[Math.random()*4|0])),{title:'HSK 2025 · cấp '+offName(n),onDone:res=>{const k=res.filter(r=>r.ok).length;set(`<div class="qwrap"><div class="card center"><h2>Kết quả: ${k}/${res.length} · ${pct(k,res.length)}%</h2><a class="btn" href="#deck/${n}" data-reload>Về bộ từ</a></div>${resultsReview(res)}</div>`);}});
 }
 
 /* ---------- Luyện tập ---------- */
@@ -707,30 +759,42 @@ function vExam(id){
   set(`<div class="crumb"><a href="#exams">Thi thử</a></div><div class="card"><span class="tag red">${esc(lvName(X.lv))}</span><h1>${esc(X.title)}</h1>${X.note?`<p class="mut">${esc(X.note)}</p>`:''}
   <div class="tw"><table><tr><th>Phần</th><th>Số câu</th><th>Thời gian</th><th>Điểm</th></tr>${X.sections.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.items.length}</td><td>${Math.round(s.time/60)} phút</td><td>${s.points}</td></tr>`).join('')}</table></div>
   <p><b>${esc(X.passText||'')}</b></p><div class="warn">Mỗi phần có đồng hồ riêng, hết giờ tự nộp. Đã nộp phần nào thì không quay lại phần đó. Bài nghe phát tối đa 2 lần, không có nghe chậm.</div>
-  <button class="btn" id="go">Bắt đầu thi</button></div>`);
+  ${(()=>{const d=loadDraft(X.id);return d?`<div class="note">📝 Bạn có bài làm dở (phần ${d.sec+1}/${X.sections.length}${d.sec<X.sections.length?` · ${d.end>Date.now()?'còn '+fmtTime(Math.ceil((d.end-Date.now())/1000)):'đã hết giờ'}`:' · chờ tự chấm'}). <button class="btn sm" id="resume">▶ Làm tiếp</button></div>`:'';})()}
+  <button class="btn" id="go">Bắt đầu thi${loadDraft(X.id)?' (làm lại từ đầu)':''}</button></div>`);
   $('#go').onclick=()=>{
+    clearDraft();
     const E={X,sec:0,items:X.sections.map(s=>s.items.map(prep)),ans:X.sections.map(s=>s.items.map(()=>null))};
     EXAM={hash:location.hash||'#exam/'+X.id};
     examSection(E);
   };
+  const r=$('#resume');
+  if(r)r.onclick=()=>{const d=loadDraft(X.id);if(!d)return vExam(id);const E={X,sec:d.sec,items:d.items,ans:d.ans};EXAM={hash:location.hash||'#exam/'+X.id};if(E.sec<X.sections.length)examSection(E,d.end);else examSelfGrade(E);};
 }
-function examSection(E){
+/* Lưu nháp bài thi (tải lại trang / rời trang vẫn làm tiếp được; đồng hồ vẫn chạy theo mốc kết thúc) */
+const DRAFT_KEY='hsk30_exam_draft';
+function saveDraft(E,end){try{localStorage.setItem(DRAFT_KEY,JSON.stringify({id:E.X.id,sec:E.sec,items:E.items,ans:E.ans,end}));}catch(e){}}
+function loadDraft(id){try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');const X=EXAMS.find(e=>e.id===id);
+  if(!d||d.id!==id||!X||!Array.isArray(d.items)||!Array.isArray(d.ans)||d.items.length!==X.sections.length||!(d.sec>=0&&d.sec<=X.sections.length))return null;
+  d.items.forEach((a,i)=>{if(!Array.isArray(a)||a.length!==X.sections[i].items.length)throw 0;});return d;}catch(e){return null;}}
+function clearDraft(){try{localStorage.removeItem(DRAFT_KEY);}catch(e){}}
+function examSection(E,endAt){
   const s=E.X.sections[E.sec],items=E.items[E.sec],ans=E.ans[E.sec];
-  const end=Date.now()+s.time*1000;   // tính theo mốc kết thúc: không bị chậm khi tab ở nền
-  let left=s.time;
+  const end=endAt||Date.now()+s.time*1000;   // tính theo mốc kết thúc: không bị chậm khi tab ở nền
+  const keep=()=>saveDraft(E,end);keep();
+  let left=Math.max(0,Math.ceil((end-Date.now())/1000));
   set(`<div class="timer" id="tm"><span>${esc(E.X.title)} · <b style="font-size:14.5px">${esc(s.name)}</b> (${E.sec+1}/${E.X.sections.length})</span><b id="tl">${fmtTime(left)}</b></div>${s.note?`<div class="note">${esc(s.note)}</div>`:''}<div id="ql"></div><div class="card center"><button class="btn" id="sub">Nộp phần ${esc(s.name)}</button></div>`);
   const ql=$('#ql');
   items.forEach((it,k)=>{
     const box=el(`<div class="card"><div><span class="qnum">${k+1}</span></div>${it.q?`<div class="qt">${it.q}</div>`:''}</div>`);
     if(it.audio){let plays=2;const b=el(`<button class="btn sm">🔊 Nghe (còn ${plays} lượt)</button>`);b.onclick=()=>{if(plays<=0)return;plays--;say(it.audio);b.textContent=plays?`🔊 Nghe (còn ${plays} lượt)`:'🔇 Hết lượt nghe';if(!plays)b.disabled=true;};box.insertBefore(el('<div class="aud"></div>'),box.children[1]).append(b);}
-    if(it.t==='mc')it.o.forEach((o,i)=>{const b=el(`<button class="opt">${esc(o)}</button>`);b.onclick=()=>{ans[k]=i;$$('.opt',box).forEach(x=>x.classList.remove('sel'));b.classList.add('sel');};box.append(b);});
-    else if(it.t==='order'){box.append(el(`<div class="mut small">Sắp xếp thành câu đúng</div>`));orderUI(box,it,v=>{ans[k]=v;});}
-    else if(it.t==='fill'){const i=el('<input class="t han" placeholder="Nhập chữ Hán…">');i.oninput=()=>ans[k]=i.value;box.append(i);}
-    else if(it.t==='self'){const t=el('<textarea class="han" placeholder="Viết bài làm tại đây…"></textarea>');t.oninput=()=>ans[k]=t.value;box.append(t);}
+    if(it.t==='mc')it.o.forEach((o,i)=>{const b=el(`<button class="opt${ans[k]===i?' sel':''}">${esc(o)}</button>`);b.onclick=()=>{ans[k]=i;$$('.opt',box).forEach(x=>x.classList.remove('sel'));b.classList.add('sel');keep();};box.append(b);});
+    else if(it.t==='order'){ans[k]=null;box.append(el(`<div class="mut small">Sắp xếp thành câu đúng</div>`));orderUI(box,it,v=>{ans[k]=v;keep();});}
+    else if(it.t==='fill'){const i=el('<input class="t han" placeholder="Nhập chữ Hán…">');i.value=ans[k]||'';i.oninput=()=>{ans[k]=i.value;keep();};box.append(i);}
+    else if(it.t==='self'){const t=el('<textarea class="han" placeholder="Viết bài làm tại đây…"></textarea>');t.value=ans[k]||'';t.oninput=()=>{ans[k]=t.value;keep();};box.append(t);}
     ql.append(box);
   });
   let sent=false;
-  const submit=()=>{if(sent)return;sent=true;clearInterval(TIMER);TIMER=null;E.sec++;if(E.sec<E.X.sections.length)examSection(E);else examSelfGrade(E);};
+  const submit=()=>{if(sent)return;sent=true;clearInterval(TIMER);TIMER=null;E.sec++;if(E.sec<E.X.sections.length)examSection(E);else{saveDraft(E,0);examSelfGrade(E);}};
   $('#sub').onclick=()=>{const miss=ans.filter(a=>a===null||a==='').length;if(confirm(miss?`Còn ${miss} câu chưa làm. Nộp phần này?`:'Nộp phần này? Bạn sẽ không quay lại được.'))submit();};
   clearInterval(TIMER);
   TIMER=setInterval(()=>{left=Math.ceil((end-Date.now())/1000);const t=$('#tl');if(!t){clearInterval(TIMER);return;}t.textContent=fmtTime(Math.max(0,left));if(left<=60)$('#tm').classList.add('low');if(left<=0){toast('Hết giờ – tự động nộp phần '+s.name);submit();}},1000);
@@ -748,7 +812,7 @@ function examSelfGrade(E){
   $('#fin').onclick=()=>examResult(E);
 }
 function examResult(E){
-  const X=E.X;let total=0,max=0;const secs=[],rev=[];EXAM=null;
+  const X=E.X;let total=0,max=0;const secs=[],rev=[];EXAM=null;clearDraft();
   X.sections.forEach((s,si)=>{
     let got=0,all=0;
     E.items[si].forEach((it,k)=>{
@@ -778,20 +842,31 @@ function examResult(E){
 
 /* ---------- Test xếp lớp ---------- */
 function vLevel(){
-  set(`<div class="card center"><div style="font-size:44px">🎯</div><h1>Test xếp lớp</h1><p>21 câu trắc nghiệm, mỗi cấp (1 → 7–9) 3 câu. Không hiện đáp án trong khi làm.</p><p class="mut">Không biết thì chọn "Không biết" – đừng đoán, để kết quả chính xác hơn.</p><button class="btn" id="go">Bắt đầu</button>${S.onb?'':'<button class="btn gray" data-onb="new">Bỏ qua, học từ đầu</button>'}</div>`);
+  set(`<div class="card center"><div style="font-size:44px">🎯</div><h1>Test xếp lớp</h1><p>Làm lần lượt từng cấp (1 → 7–9), mỗi cấp ${PLACE_N} câu ngẫu nhiên (ngữ pháp, nghe và từ vựng theo Đề cương thi HSK 2025). Đúng ≥${PLACE_OK}/${PLACE_N} thì lên cấp tiếp theo; chưa đạt thì dừng.</p><p class="mut">Không biết thì chọn "Không biết" – đừng đoán, để kết quả chính xác hơn.</p><button class="btn" id="go">Bắt đầu</button>${S.onb?'':'<button class="btn gray" data-onb="new">Bỏ qua, học từ đầu</button>'}</div>`);
   $('#go').onclick=()=>{
-    const items=PLACE.map(q=>Object.assign({sk:q.audio?'listening':'grammar',cat:'Test xếp lớp'},q));
-    runQuiz(app,items,{fb:false,rec:false,title:'Test xếp lớp',onDone:res=>{
-      let L=0;for(let lv=1;lv<=7;lv++){const r=res.filter(x=>x.it.lv===lv);if(r.filter(x=>x.ok).length>=2)L=lv;else break;}
+    const all=[],per={};let L=0;
+    const runLv=lv=>{
+      if(lv>7)return finish();
+      const fixed=PLACE.filter(q=>q.lv===lv).map(q=>Object.assign({sk:q.audio?'listening':'grammar',cat:'Test xếp lớp'},q));
+      const voc=sample(deckWords(lv),PLACE_N-fixed.length).map(w=>{const q=vq(w,Math.random()<0.5?'zh2vi':'vi2zh');q.o.push('Không biết');return Object.assign(q,{lv,cat:'Test xếp lớp'});});
+      runQuiz(app,shuffle(fixed.concat(voc)),{fb:false,rec:false,title:`Test xếp lớp · ${lvName(lv)}`,onDone:res=>{
+        all.push(...res);const k=res.filter(r=>r.ok).length;per[lv]=[k,res.length];
+        if(k>=Math.min(PLACE_OK,res.length)){L=lv;runLv(lv+1);}else finish();
+      }});
+    };
+    const finish=()=>{const res=all;
+      const nk=L?knownWords(L).length:0;
       set(`<div class="qwrap"><div class="card center"><div style="font-size:46px">📊</div><h2>Trình độ ước lượng: ${L?esc(lvName(L)):'Mới bắt đầu'}</h2><p class="mut">Đúng ${res.filter(r=>r.ok).length}/${res.length} câu.</p>
-      <table style="max-width:360px;margin:10px auto">${[1,2,3,4,5,6,7].map(lv=>{const r=res.filter(x=>x.it.lv===lv);const k=r.filter(x=>x.ok).length;return `<tr><td>${esc(lvName(lv))}</td><td>${k}/3</td><td>${k>=2?'✅':'—'}</td></tr>`;}).join('')}</table>
-      ${L?`<label class="small" style="display:block;margin:10px 0"><input type="checkbox" id="addk" checked> Thêm ${WORDS.filter(w=>w.lv>0&&w.lv<=L).length} từ của các cấp được bỏ qua vào lịch ôn (rải đều trong 60 ngày để kiểm tra lại)</label>`:''}
+      <table style="max-width:360px;margin:10px auto">${Object.entries(per).map(([lv,[k,t]])=>`<tr><td>${esc(lvName(+lv))}</td><td>${k}/${t}</td><td>${k>=Math.min(PLACE_OK,t)?'✅':'—'}</td></tr>`).join('')}</table>
+      ${L&&nk?`<label class="small" style="display:block;margin:10px 0"><input type="checkbox" id="addk" checked> Thêm ${nk} từ thuộc đề cương thi (cấp 1–${L}) vào lịch ôn để kiểm tra lại – rải đều ~${Math.max(30,Math.min(180,Math.ceil(nk/25)))} ngày, ≤25 từ/ngày</label>`:''}
       <button class="btn" id="apply">${L?`Áp dụng: bỏ qua đến hết ${esc(lvName(L))}`:'Bắt đầu từ Nhập môn'}</button><button class="btn gray" id="zero">Học từ đầu</button></div>${resultsReview(res)}</div>`);
       $('#apply').onclick=()=>{const ak=$('#addk');S.place=L;S.onb='placed';let n=0;if(L>0&&ak&&ak.checked)n=addKnownWords(L);save();toast(L?'Đã mở khóa đến hết '+lvName(L)+(n?` · thêm ${n} từ vào lịch ôn`:''):'Bắt đầu từ Nhập môn');go('path');};
       $('#zero').onclick=()=>{S.onb=S.onb||'new';save();go('lesson/0-1');};
-    }});
+    };
+    runLv(1);
   };
 }
+const PLACE_N=7,PLACE_OK=5;
 
 /* ---------- Thống kê ---------- */
 function vStats(){
@@ -877,7 +952,8 @@ function go(r){if(location.hash==='#'+r)route();else location.hash=r;}
 function route(){
   // Đang thi mà rời trang → hỏi lại; nếu ở lại thì khôi phục địa chỉ bài thi
   if(EXAM&&location.hash!==EXAM.hash){
-    if(!confirm('Bạn đang làm bài thi. Rời trang sẽ mất toàn bộ bài làm. Vẫn rời đi?')){history.pushState(null,'',EXAM.hash);return;}
+    // replaceState (không pushState): khôi phục địa chỉ mà không thêm mục thừa vào lịch sử
+    if(!confirm('Bạn đang làm bài thi. Bài làm đã được lưu nháp (đồng hồ vẫn chạy) – có thể làm tiếp trong mục Thi thử. Rời trang?')){history.replaceState(null,'',EXAM.hash);return;}
     EXAM=null;
   }else if(EXAM)return;   // cùng địa chỉ bài thi (vd. bấm lại link) → giữ nguyên bài đang làm
   clearInterval(TIMER);TIMER=null;KEYH=null;
@@ -886,7 +962,7 @@ function route(){
   const p=h.split('/'),r=p[0];
   // Chưa chọn trình độ: chỉ trang chủ chuyển sang màn chào; link sâu vẫn mở được
   if(!S.onb&&(r==='home'||r==='')){highlight('home');return vWelcome();}
-  const NAV={lesson:'path',intro:'path',exam:'exams',errors:'practice',level:'home',std:'home',search:'',welcome:'home'};
+  const NAV={deck:'review',lesson:'path',intro:'path',exam:'exams',errors:'practice',level:'home',std:'home',search:'',welcome:'home'};
   highlight(NAV[r]!==undefined?NAV[r]:r);
   switch(r){
     case 'welcome':return vWelcome();
@@ -902,6 +978,7 @@ function route(){
     case 'search':return vSearch();
     case 'std':return vStd();
     case 'level':return vLevel();
+    case 'deck':return vDeck(p[1]);
     default:return vHome();
   }
 }
@@ -920,6 +997,7 @@ document.addEventListener('click',e=>{
   if(document.body.classList.contains('nopy')){const py=t.closest('.py');if(py)py.classList.toggle('show');}
 });
 window.addEventListener('hashchange',route);
+document.addEventListener('change',e=>{if(e.target.matches('[data-x25]')){S.exam25=e.target.checked;save();toast(S.exam25?'Đã bật chế độ ôn thi HSK 2025':'Đã tắt chế độ ôn thi HSK 2025');route();}});
 // Gắn lang="zh-Hans" cho mọi chữ Hán được chèn động (font + phát âm của trình đọc màn hình)
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)tagLang(n);}))).observe(app,{childList:true,subtree:true});
 window.addEventListener('beforeunload',e=>{if(EXAM){e.preventDefault();e.returnValue='';}});
